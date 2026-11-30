@@ -67,7 +67,7 @@ def _strip(src: Path, prefix: str, dest: Path) -> None:
     src.unlink()
 
 
-@app.function(image=dl_image, volumes={VOLUME: vol}, timeout=1800, max_containers=1)
+@app.function(image=dl_image, volumes={VOLUME: vol}, timeout=3600, max_containers=1)  # first fetch of a 12B model and its encoders
 def fetch_models(wanted: list[dict]) -> str:
     """Downloads the missing ones of `wanted` (models.toml entries) to /models/<folder>/<file> on a CPU."""
     from huggingface_hub import hf_hub_download
