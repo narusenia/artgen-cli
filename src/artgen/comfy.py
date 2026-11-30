@@ -9,6 +9,8 @@ import urllib.parse
 import urllib.request
 import uuid
 
+IO_TIMEOUT = 120  # one HTTP call: an upload, the submission, a history poll or an image download
+
 
 def _upload(base: str, name: str, data: bytes) -> None:
     boundary = uuid.uuid4().hex
@@ -20,7 +22,7 @@ def _upload(base: str, name: str, data: bytes) -> None:
         f"\r\n--{boundary}--\r\n".encode(),
     ])
     req = urllib.request.Request(f"{base}/upload/image", body, {"Content-Type": f"multipart/form-data; boundary={boundary}"})
-    urllib.request.urlopen(req).read()
+    urllib.request.urlopen(req, timeout=IO_TIMEOUT).read()
 
 
 def run(base: str, workflow: dict, inputs: dict[str, bytes] | None = None, timeout: float = 840, poll: float = 2) -> list[tuple[str, bytes]]:
@@ -29,10 +31,10 @@ def run(base: str, workflow: dict, inputs: dict[str, bytes] | None = None, timeo
     for name, data in (inputs or {}).items():
         _upload(base, name, data)
     req = urllib.request.Request(f"{base}/prompt", json.dumps({"prompt": workflow}).encode(), {"Content-Type": "application/json"})
-    pid = json.load(urllib.request.urlopen(req))["prompt_id"]
+    pid = json.load(urllib.request.urlopen(req, timeout=IO_TIMEOUT))["prompt_id"]
     deadline = time.time() + timeout
     while time.time() < deadline:
-        hist = json.load(urllib.request.urlopen(f"{base}/history/{pid}"))
+        hist = json.load(urllib.request.urlopen(f"{base}/history/{pid}", timeout=IO_TIMEOUT))
         if pid in hist:
             break
         time.sleep(poll)
@@ -43,7 +45,7 @@ def run(base: str, workflow: dict, inputs: dict[str, bytes] | None = None, timeo
         raise RuntimeError(json.dumps(entry["status"], ensure_ascii=False)[:2000])
     return [
         (img["filename"], urllib.request.urlopen(f"{base}/view?" + urllib.parse.urlencode(
-            {"filename": img["filename"], "subfolder": img.get("subfolder", ""), "type": img.get("type", "output")})).read())
+            {"filename": img["filename"], "subfolder": img.get("subfolder", ""), "type": img.get("type", "output")}), timeout=IO_TIMEOUT).read())
         for node in entry["outputs"].values()
         for img in node.get("images", [])
         if img.get("type", "output") == "output"  # skip PreviewImage temps
