@@ -119,3 +119,28 @@ folder = "vae"
 repo = "PrunaAI/P-H3-Image-Comfy"
 rev = "44a0fb73f299da1bb715bdb5ff59ce3fd3c6f543"
 file = "vae/p-h3-image_vae_int8_convrot.safetensors"
+
+# Anima base v1.0 (CircleStone Labs; 2B, anime and illustration): workflow anima_t2i. Settings from the official
+# ComfyUI template: 30 steps, cfg 4, euler / simple, 512^2 to 1536^2. Artists in the prompt take an @ prefix.
+[[model]]
+key = "anima"
+folder = "diffusion_models"
+repo = "circlestone-labs/Anima"
+rev = "6e0b2da2112573380abfb6a1435a60a994b254f2"
+file = "split_files/diffusion_models/anima-base-v1.0.safetensors"
+arch = "anima"
+license = "CircleStone Labs Non-Commercial License (outputs may be used commercially)"
+
+[[model]]
+key = "anima_text_encoder"
+folder = "text_encoders"
+repo = "circlestone-labs/Anima"
+rev = "6e0b2da2112573380abfb6a1435a60a994b254f2"
+file = "split_files/text_encoders/qwen_3_06b_base.safetensors"
+
+[[model]]
+key = "anima_vae"
+folder = "vae"
+repo = "circlestone-labs/Anima"
+rev = "6e0b2da2112573380abfb6a1435a60a994b254f2"
+file = "split_files/vae/qwen_image_vae.safetensors"

@@ -125,6 +125,14 @@ class WorkflowTest(unittest.TestCase):
         with self.assertRaises(SystemExit):
             workflow.build(BASE | {"workflow": "split", "ref": str(self.d / "src.png")}, dirs=[split])
 
+    def test_anima_img2img_and_loras_use_the_split_loaders(self):
+        cat = models.catalog([{"key": "tweak", "folder": "loras", "repo": "me/t", "file": "t.safetensors"}])
+        wf, _ = workflow.build(BASE | {"workflow": "anima_t2i", "image": str(self.d / "src.png"), "loras": [{"model": "tweak"}]}, cat)
+        self.assertEqual(wf["41"]["inputs"]["vae"], ["12", 0])
+        self.assertEqual((wf["90"]["inputs"]["model"], wf["90"]["inputs"]["clip"]), (["4", 0], ["11", 0]))
+        self.assertEqual((wf["3"]["inputs"]["model"], wf["6"]["inputs"]["clip"]), (["90", 0], ["90", 1]))
+        self.assertEqual(sorted(m["key"] for m in models.resolve(wf, cat)), ["anima", "anima_text_encoder", "anima_vae", "tweak"])
+
     def test_catalog_rejects_url_without_sha256(self):
         with self.assertRaises(SystemExit):
             models.catalog([{"key": "x", "folder": "loras", "url": "https://e.x/a", "file": "a"}])
