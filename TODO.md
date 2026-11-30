@@ -10,7 +10,8 @@ Top to bottom. Mark done items with [x] and the date.
 - [x] Models declared by the work (`[[model]]`, bundled list in `models.toml`) and placed on the volume on first use (2026-11-18)
 - [x] LoRAs declared by the work, as `[[model]]` with `folder = "loras"` and `trigger`, used by job key `loras` (2026-11-18; not yet run with a real LoRA)
 - [ ] Compare generation models (Illustrious / NoobAI family, Krea 2, FLUX.2 klein) on the same character
-- [ ] Test-run on Modal the pins added on 2026-11-30 (no GPU run yet): SnapRef 68f635b, Anima-Artist-Mixer 6e83084, molbal/ComfyUI-GGUF 35da996, numpy in the download image
+- [x] Test-run on Modal the pins added on 2026-11-30: SnapRef 68f635b, Anima-Artist-Mixer 6e83084, molbal/ComfyUI-GGUF 35da996, numpy in the download image (2026-11-30, T4)
+- [ ] Pin `gguf` in the ComfyUI image to the version the build resolves (now `gguf>=0.13.0`)
 
 ## Workflows
 
