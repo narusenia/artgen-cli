@@ -83,6 +83,11 @@ class WorkflowTest(unittest.TestCase):
         self.assertEqual(wf["4"]["inputs"]["ckpt_name"], "other.safetensors")
         self.assertEqual(wf["15"]["inputs"]["model_name"], "bbox/face_yolov8m.pt")
         self.assertEqual(sorted(m["key"] for m in used), ["checkpoint", "detector_face", "detector_hand"])
+        wf = {"1": {"class_type": "CLIPTextEncode", "inputs": {"text": "$100 budget"}}}
+        self.assertEqual(models.resolve(wf, cat), [])
+        self.assertEqual(wf["1"]["inputs"]["text"], "$100 budget")
+        with self.assertRaises(SystemExit):
+            workflow.build(BASE | {"loras": [{"model": "x"}] * 11})
 
     def test_loaders_found_by_class_in_a_split_workflow(self):
         wf = {"4": {"class_type": "UNETLoader", "inputs": {}}, "11": {"class_type": "CLIPLoader", "inputs": {}},

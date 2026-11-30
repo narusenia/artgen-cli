@@ -226,6 +226,8 @@ def build(job: dict, cat: dict[str, dict] | None = None, dirs=()) -> tuple[dict,
     if cannot:
         raise SystemExit(f"{job['workflow']} runs a {arch or 'unknown'} model (models.toml arch) and cannot use {sorted(cannot)}")
     loras = job.get("loras", [])
+    if len(loras) > 10:  # their nodes take ids 90-99; 100 and up belong to the second underlay chain
+        raise SystemExit(f"at most 10 loras, not {len(loras)}")
     for lo in loras:
         if cat.get(lo["model"], {}).get("folder") != "loras":
             raise SystemExit(f"unknown lora {lo['model']!r}; declare it with [[model]] and folder = \"loras\"")

@@ -7,6 +7,7 @@ Standard library only: the containers import this module.
 import hashlib
 import json
 import os
+import re
 import tempfile
 import tomllib
 import urllib.request
@@ -60,7 +61,7 @@ def resolve(workflow: dict, cat: dict[str, dict]) -> list[dict]:
     used = {}
     for node in workflow.values():
         for k, v in node["inputs"].items():
-            if isinstance(v, str) and v.startswith("$"):
+            if isinstance(v, str) and re.fullmatch(r"\$[\w.-]+", v):  # a model reference; prompts like "$100 budget" stay text
                 if v[1:] not in cat:
                     raise SystemExit(f"workflow refers to unknown model {v}; declare it with [[model]]")
                 used[v[1:]] = cat[v[1:]]
