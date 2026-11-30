@@ -43,6 +43,11 @@ comfy_image = (
         f"git clone https://github.com/cubiq/ComfyUI_IPAdapter_plus {COMFY_DIR}/custom_nodes/ComfyUI_IPAdapter_plus"
         f" && git -C {COMFY_DIR}/custom_nodes/ComfyUI_IPAdapter_plus checkout a0f451a5113cf9becb0847b92884cb10cbdec0ef",
     )
+    .run_commands(
+        # SnapRef (Apache-2.0): reference adapter for Anima; the repository root loads as a custom node
+        f"git clone https://github.com/ArcAnima/SnapRef {COMFY_DIR}/custom_nodes/SnapRef"
+        f" && git -C {COMFY_DIR}/custom_nodes/SnapRef checkout 68f635be45079e4c3601efdc0c99e9d7b33fa0fe",
+    )
     # Impact-Pack logs a KeyError traceback on every fresh container when its ini is missing
     .run_commands(f"printf '[default]\\n' > {COMFY_DIR}/custom_nodes/ComfyUI-Impact-Pack/impact-pack.ini")
     .add_local_python_source("artgen")

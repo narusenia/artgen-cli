@@ -144,3 +144,13 @@ folder = "vae"
 repo = "circlestone-labs/Anima"
 rev = "6e0b2da2112573380abfb6a1435a60a994b254f2"
 file = "split_files/vae/qwen_image_vae.safetensors"
+
+# SnapRef v2s PRE1 (job key ref on Anima): keeps a character, or only the painting style, of up to three pictures.
+# The SnapRef node reads it from loras and lists only files with "snapref" in the name.
+[[model]]
+key = "snapref"
+folder = "loras"
+repo = "0ppxnhximxr/snapref-v2s"
+rev = "c6545c1c278fe15018c5a8bf3a23c6e99810a6cb"
+file = "snapref_v2s_pre1.safetensors"
+license = "CircleStone Labs Non-Commercial License v1.2"

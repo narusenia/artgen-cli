@@ -121,7 +121,7 @@ class WorkflowTest(unittest.TestCase):
                 workflow.build(job)
         split = self.d / "wf"
         split.mkdir()
-        (split / "split.json").write_text('{"4": {"class_type": "UNETLoader", "inputs": {}}, "3": {"class_type": "KSampler", "inputs": {}}}')
+        (split / "split.json").write_text('{"4": {"class_type": "UNETLoader", "inputs": {"unet_name": "plain.safetensors"}}, "3": {"class_type": "KSampler", "inputs": {}}}')
         with self.assertRaises(SystemExit):
             workflow.build(BASE | {"workflow": "split", "ref": str(self.d / "src.png")}, dirs=[split])
 
@@ -132,6 +132,19 @@ class WorkflowTest(unittest.TestCase):
         self.assertEqual((wf["90"]["inputs"]["model"], wf["90"]["inputs"]["clip"]), (["4", 0], ["11", 0]))
         self.assertEqual((wf["3"]["inputs"]["model"], wf["6"]["inputs"]["clip"]), (["90", 0], ["90", 1]))
         self.assertEqual(sorted(m["key"] for m in models.resolve(wf, cat)), ["anima", "anima_text_encoder", "anima_vae", "tweak"])
+
+    def test_ref_on_anima_goes_through_snapref(self):
+        job = BASE | {"workflow": "anima_t2i", "refs": [{"image": str(self.d / "src.png")}, {"image": str(self.d / "pose.png"), "weight": 0.4}],
+                      "ref_mode": "style"}
+        wf, inputs = workflow.build(job)
+        s = wf["23"]["inputs"]
+        self.assertEqual((wf["23"]["class_type"], s["mode"], s["image_2"], s["weight_2"]), ("SnapRef", "style", ["26", 0], 0.4))
+        self.assertEqual((s["model"], s["vae"], wf["3"]["inputs"]["model"]), (["4", 0], ["12", 0], ["23", 0]))
+        self.assertEqual(sorted(inputs), ["pose.png", "src.png"])
+        for bad in ({"ref_mode": "style", "ref": str(self.d / "src.png")} | {"workflow": "sdxl_txt2img"},
+                    {"workflow": "anima_t2i", "control": [{"image": str(self.d / "depth.png")}]}):
+            with self.assertRaises(SystemExit):
+                workflow.build(BASE | bad)
 
     def test_catalog_rejects_url_without_sha256(self):
         with self.assertRaises(SystemExit):

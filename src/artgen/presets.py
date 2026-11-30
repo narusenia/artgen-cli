@@ -6,7 +6,7 @@ from artgen.project import Project
 from artgen.workflow import JOB_KEYS
 
 # Job keys a preset sets in its own way: text joined with the style, paths resolved, one job per seed.
-SPECIAL = {"prompt", "negative", "ref", "ref_mask", "image", "mask", "images", "control", "tag", "seed"}
+SPECIAL = {"prompt", "negative", "ref", "refs", "ref_mask", "image", "mask", "images", "control", "tag", "seed"}
 
 
 def style(project: Project, job: dict) -> dict:
@@ -50,6 +50,8 @@ def load(project: Project, spec: str) -> list[dict]:
             job[k] = str(project.resolve(p[k]))
     if "images" in p:
         job["images"] = [str(project.resolve(i)) for i in p["images"]]
+    if "refs" in p:
+        job["refs"] = [r | {"image": str(project.resolve(r["image"]))} for r in p["refs"]]
     if "control" in p:
         job["control"] = [c | {"image": str(project.resolve(c["image"]))} for c in p["control"]]
     job["tag"] = f"{who}_{name}"

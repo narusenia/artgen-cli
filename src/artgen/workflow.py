@@ -15,9 +15,12 @@ LOADERS = {"CheckpointLoaderSimple": ("checkpoints", "ckpt_name"), "UNETLoader":
            "UnetLoaderGGUF": ("unet", "unet_name")}
 # Every key a job may carry; GEN_ONLY ones need a workflow that samples (not post or ph3_edit).
 GEN_ONLY = {"mask", "denoise", "ref", "ref_mask", "ref_model", "ref_weight", "ref_end_at", "ref_weight_type", "ref_embeds_scaling",
-            "ref_hires", "control", "loras", "stages", "steps", "cfg", "sampler", "scheduler", "model", "hires", "detailer"}
+            "ref_hires", "refs", "ref_mode", "ref_fidelity", "control", "loras", "stages", "steps", "cfg", "sampler", "scheduler", "model", "hires", "detailer"}
 JOB_KEYS = {"prompt", "negative", "seed", "width", "height", "n", "tag", "workflow", "style", "gpu", "image", "upscale", "rembg",
             "images", "megapixels", *GEN_ONLY}
+# Keys that only one family of main model can take (models.toml `arch`); ref itself works for both.
+ARCH_ONLY = {"sdxl": {"control", "ref_mask", "ref_model", "ref_weight_type", "ref_embeds_scaling", "ref_hires"},
+             "anima": {"refs", "ref_mode", "ref_fidelity"}}
 CLIP_LOADERS = ("CLIPLoader", "DualCLIPLoader", "CLIPLoaderGGUF", "DualCLIPLoaderGGUF")
 
 
@@ -61,9 +64,6 @@ def _check(job: dict, wf: dict) -> None:
     if SAMPLER not in wf:  # post and ph3_edit
         cannot |= has & GEN_ONLY
     else:
-        L = loaders(wf)
-        if wf[L["main"]]["class_type"] != "CheckpointLoaderSimple":  # IP-Adapter and the ControlNets are SDXL ones
-            cannot |= has & {"ref", "control"}
         if STAGE2_DECODE not in wf:
             cannot |= has & {"stages"}
     if cannot:
@@ -78,7 +78,8 @@ def _final(wf: dict) -> dict:
 def build(job: dict, cat: dict[str, dict] | None = None, dirs=()) -> tuple[dict, dict[str, bytes]]:
     """Returns the workflow, with models still as "$key" (see models.resolve), and the images its LoadImage nodes read.
 
-    A reference image (ref) drives IP-Adapter on the first sampler only, up to ref_end_at (default 0.6).
+    On Anima (arch anima) ref, or refs ([{image, weight}], up to three), goes through SnapRef with ref_mode
+    (cs, char or style), ref_fidelity and ref_end_at; see _snapref. On SDXL a reference image (ref) drives IP-Adapter on the first sampler only, up to ref_end_at (default 0.6).
     ref_hires=true adds it to the second pass too; running it to the end, or into the second pass,
     left the reference's ground colour and flat shading in, like an unfinished drawing.
 
@@ -129,6 +130,14 @@ def build(job: dict, cat: dict[str, dict] | None = None, dirs=()) -> tuple[dict,
         if cat[key]["folder"] != folder:
             raise SystemExit(f"model {key!r} is in {cat[key]['folder']!r}; {job['workflow']} loads one from {folder!r}")
         wf[L["main"]]["inputs"][field] = f"${key}"
+    main = wf[L["main"]]["inputs"][LOADERS[wf[L["main"]]["class_type"]][1]]
+    arch = cat.get(main[1:], {}).get("arch") if main.startswith("$") else None
+    has = {k for k in job if job[k] not in (None, False, "", [], {})}
+    cannot = has & set().union(*(keys for a, keys in ARCH_ONLY.items() if a != arch))
+    if arch not in ARCH_ONLY:
+        cannot |= has & {"ref"}
+    if cannot:
+        raise SystemExit(f"{job['workflow']} runs a {arch or 'unknown'} model (models.toml arch) and cannot use {sorted(cannot)}")
     loras = job.get("loras", [])
     for lo in loras:
         if lo["model"] not in cat:
@@ -172,7 +181,9 @@ def build(job: dict, cat: dict[str, dict] | None = None, dirs=()) -> tuple[dict,
     elif job.get("mask"):
         raise SystemExit("mask needs image")
 
-    if job.get("ref"):
+    if arch == "anima" and (job.get("ref") or job.get("refs")):
+        _snapref(wf, job, L, inputs)
+    elif job.get("ref"):
         wf["20"] = {"class_type": "LoadImage", "inputs": {"image": _load(inputs, job["ref"])}}
         wf["21"] = {"class_type": "IPAdapterModelLoader", "inputs": {"ipadapter_file": f"$ipadapter_{job.get('ref_model', 'plus')}"}}
         wf["22"] = {"class_type": "CLIPVisionLoader", "inputs": {"clip_name": "$clip_vision"}}
@@ -220,6 +231,26 @@ def build(job: dict, cat: dict[str, dict] | None = None, dirs=()) -> tuple[dict,
         wf["31"] = {"class_type": "SaveImage", "inputs": {"filename_prefix": "stage2", "images": [STAGE2_DECODE, 0]}}
     _post(wf, job, scale)
     return wf, inputs
+
+
+def _snapref(wf: dict, job: dict, L: dict, inputs: dict[str, bytes]) -> None:
+    """SnapRef keeps a character (cs, char) or only the painting style (style) of up to three pictures on Anima."""
+    if job.get("ref") and job.get("refs"):
+        raise SystemExit("give ref or refs, not both")
+    refs = job.get("refs") or [{"image": job["ref"], "weight": job.get("ref_weight", 1.0)}]
+    if not 1 <= len(refs) <= 3:
+        raise SystemExit("refs takes one to three pictures")
+    if job.get("ref_mode", "cs") not in ("cs", "char", "style"):
+        raise SystemExit("ref_mode is cs (character and style), char or style")
+    node = {"model": wf[SAMPLER]["inputs"]["model"], "clip": L["clip"], "vae": L["vae"], "adapter": "$snapref",
+            "mode": job.get("ref_mode", "cs"), "ref_in_uncond": False, "ref_megapixels": 1.0,
+            "fidelity": job.get("ref_fidelity", 1.0), "ref_end": job.get("ref_end_at", 1.0)}
+    for i, (r, img) in enumerate(zip(refs, ("20", "26", "27")), start=1):
+        wf[img] = {"class_type": "LoadImage", "inputs": {"image": _load(inputs, r["image"])}}
+        node["image" if i == 1 else f"image_{i}"] = [img, 0]
+        node[f"weight_{i}"] = r.get("weight", 1.0)
+    wf["23"] = {"class_type": "SnapRef", "inputs": node}
+    wf[SAMPLER]["inputs"]["model"] = ["23", 0]
 
 
 def _post(wf: dict, job: dict, scale: float) -> None:
