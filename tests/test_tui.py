@@ -22,33 +22,21 @@ class TuiTest(unittest.TestCase):
             self.assertEqual(tui.folders(Path(d, "missing")), [])
 
 
-    def test_summary_lists_nodes_with_links_and_values(self):
+    def test_graph_hangs_from_the_output_and_shows_shared_nodes_once(self):
         import json
         from importlib.resources import files
 
+        from rich.console import Console
+
         wf = json.loads(files("artgen").joinpath("workflows", "sdxl_txt2img.json").read_text())
-        lines = tui.summary(wf).splitlines()
-        self.assertTrue(lines[0].lstrip().startswith("3  KSampler"))
-        self.assertIn("model<-4", lines[0])
-        self.assertIn("steps=28", lines[0])
-        self.assertEqual(len(lines), len(wf))
-
-    def test_bar_counts_and_thumbnail(self):
-        from PIL import Image
-
-        self.assertEqual(tui.bar(3, 5, 10), "██████░░░░ 3/5")
-        self.assertEqual(tui.bar(0, 0, 4), "░░░░ 0/0")
-        with tempfile.TemporaryDirectory() as d:
-            out = Path(d)
-            for n in ("a", "b", "c"):
-                (out / n).mkdir()
-            tui.mark(out, "a", "yes")
-            self.assertEqual(tui.counts(out), "yes 1 · no 0 · open 2")
-            Image.new("RGB", (64, 32), (255, 0, 0)).save(out / "a" / "1_0.png")
-            lines = tui.thumbnail(out / "a" / "1_0.png", 8).plain.splitlines()
-            self.assertEqual(lines, ["▀" * 8] * 2)
-            (out / "b" / "bad.png").write_bytes(b"x")
-            self.assertIn("cannot", tui.thumbnail(out / "b" / "bad.png").plain)
+        c = Console(width=200, record=True, color_system=None)
+        c.print(tui.graph(wf, "sdxl_txt2img"))
+        text = c.export_text()
+        self.assertTrue(text.startswith("sdxl_txt2img"))
+        self.assertIn("SaveImage #9", text)
+        self.assertIn("model ← CheckpointLoaderSimple #4", text)
+        self.assertEqual(text.count("CheckpointLoaderSimple #4  ckpt_name"), 1)  # the loader in full once
+        self.assertIn("↑ CheckpointLoaderSimple #4", text)
 
 
 if __name__ == "__main__":

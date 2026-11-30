@@ -41,15 +41,48 @@ def mark(out: Path, name: str, verdict: str | None) -> dict[str, str]:
     return m
 
 
-def summary(wf: dict) -> str:
-    """One line per node, in id order: id, class, inputs from other nodes (name<-id) and set values."""
-    lines = []
-    for k in sorted(wf, key=lambda k: (not k.isdigit(), int(k) if k.isdigit() else k)):
+def _colour(cls: str) -> str:
+    for part, colour in (("Loader", "cyan"), ("Sampler", "magenta"), ("Detailer", "magenta"), ("Conditioning", "yellow"),
+                         ("CLIP", "yellow"), ("SnapRef", "bright_magenta"), ("Anima", "bright_magenta"), ("IPAdapter", "bright_magenta"),
+                         ("Save", "bold green"), ("Image", "green"), ("VAE", "green"), ("Latent", "green")):
+        if part in cls:
+            return colour
+    return "white"
+
+
+def graph(wf: dict, title: str = "workflow"):
+    """The workflow as a tree hanging from its SaveImage nodes: each branch is an input (name <- node).
+
+    A node reached again (a loader feeds many) is shown once in full and then as a pointer, so the tree stays short.
+    """
+    from rich.text import Text
+    from rich.tree import Tree
+
+    seen: set[str] = set()
+
+    def label(k: str, via: str = "") -> Text:
         n = wf[k]
-        links = [f"{name}<-{v[0]}" for name, v in n["inputs"].items() if isinstance(v, list) and len(v) == 2 and isinstance(v[0], str)]
-        values = [f"{name}={v}" for name, v in n["inputs"].items() if not isinstance(v, list) and not (isinstance(v, str) and len(v) > 40)]
-        lines.append(f"{k:>3}  {n['class_type']:<28} {' '.join(links)}  {' '.join(values)}".rstrip())
-    return "\n".join(lines)
+        t = Text(f"{via} ← " if via else "", style="dim")
+        t.append(f"{n['class_type']}", style=_colour(n["class_type"]))
+        t.append(f" #{k}", style="dim")
+        values = [f"{a}={v}" for a, v in n["inputs"].items() if not isinstance(v, list) and not (isinstance(v, str) and len(v) > 40)]
+        if values:
+            t.append("  " + " ".join(values), style="dim")
+        return t
+
+    def grow(branch, k: str) -> None:
+        seen.add(k)
+        for name, v in wf[k]["inputs"].items():
+            if isinstance(v, list) and len(v) == 2 and isinstance(v[0], str) and v[0] in wf:
+                if v[0] in seen:
+                    branch.add(Text(f"{name} ← ", style="dim") + Text(f"↑ {wf[v[0]]['class_type']} #{v[0]}", style="dim italic"))
+                else:
+                    grow(branch.add(label(v[0], name)), v[0])
+
+    root = Tree(Text(title, style="bold"))
+    for k in sorted((k for k, n in wf.items() if n["class_type"] == "SaveImage"), key=lambda k: wf[k]["inputs"].get("filename_prefix") != "artgen"):
+        grow(root.add(label(k)), k)
+    return root
 
 
 def bar(done: int, total: int, width: int = 20) -> str:
@@ -91,7 +124,7 @@ def thumbnail(path: Path, width: int = 48, lines: int = 24):
 def run(out: Path, show, workflow_dirs: list[Path] = ()) -> None:
     from textual.app import App, ComposeResult
     from textual.binding import Binding
-    from textual.containers import Horizontal, Vertical
+    from textual.containers import Horizontal, Vertical, VerticalScroll
     from textual.widgets import DataTable, Footer, Header, Static, TabbedContent, TabPane
 
     from artgen import runs, workflow
@@ -102,6 +135,7 @@ def run(out: Path, show, workflow_dirs: list[Path] = ()) -> None:
         BINDINGS = [
             Binding("y", "verdict('yes')", "yes"), Binding("n", "verdict('no')", "no"), Binding("u", "verdict(None)", "clear"),
             Binding("o", "open", "open images"), Binding("w", "used", "workflow used"), Binding("r", "refresh", "refresh"),
+            Binding("1", "tab('outputs')", "outputs"), Binding("2", "tab('workflows')", "workflows"), Binding("3", "tab('runs')", "runs"),
             Binding("S", "stop", "stop Modal apps"), Binding("q", "quit", "quit"),
         ]
         armed = False  # S must be pressed twice: stopping kills runs in progress
@@ -118,7 +152,8 @@ def run(out: Path, show, workflow_dirs: list[Path] = ()) -> None:
                             yield Static(id="files")
                 with TabPane("Workflows", id="workflows"):
                     yield DataTable(id="wflist", cursor_type="row")
-                    yield Static(id="wfview")
+                    with VerticalScroll():
+                        yield Static(id="wfview")
                 with TabPane("Runs", id="runs"):
                     yield DataTable(id="apps", cursor_type="row")
                     yield Static(id="status")
@@ -171,7 +206,7 @@ def run(out: Path, show, workflow_dirs: list[Path] = ()) -> None:
             if event.data_table.id == "wflist":
                 name = str(event.data_table.get_row_at(event.cursor_row)[0])
                 text = workflow._sources(workflow_dirs)[name].read_text(encoding="utf-8")
-                self.query_one("#wfview", Static).update(summary(json.loads(text)))
+                self.query_one("#wfview", Static).update(graph(json.loads(text), name))
             if event.data_table.id == "folders" and (d := self._selected()):
                 pics = images(d)
                 self.query_one("#thumb", Static).update(thumbnail(pics[0]) if pics else "")
@@ -189,8 +224,15 @@ def run(out: Path, show, workflow_dirs: list[Path] = ()) -> None:
         def action_used(self) -> None:
             """The filled workflow.json that made the selected output folder, in the Workflows tab."""
             if (d := self._selected()) and (f := d / "workflow.json").is_file():
-                self.query_one("#wfview", Static).update(f"{d.name}/workflow.json\n" + summary(json.loads(f.read_text())))
+                self.query_one("#wfview", Static).update(graph(json.loads(f.read_text()), f"{d.name}/workflow.json"))
                 self.query_one(TabbedContent).active = "workflows"
+
+        def action_tab(self, tab: str) -> None:
+            self.query_one(TabbedContent).active = tab
+
+        def on_tabbed_content_tab_activated(self, event: TabbedContent.TabActivated) -> None:
+            # keys go to the list of the tab just opened, by key or by click
+            self.query_one({"outputs": "#folders", "workflows": "#wflist", "runs": "#apps"}[event.pane.id], DataTable).focus()
 
         def action_stop(self) -> None:
             if not self.armed:

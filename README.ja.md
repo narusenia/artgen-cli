@@ -40,7 +40,7 @@ artgen check   # T4 を数秒借りて、使えるか確かめる
 | `artgen sheet <sheet.toml>` | 設定画に見出し・注記・項目表・配色見本を重ねる |
 | `artgen show <path>...` | 画像やフォルダを OS のビューアで開く |
 | `artgen compose <compose.json>` | 背景とキャラを別々のモデル（例: Krea 2 と Anima）で 1 回の Modal セッションの中で描く。キャラは背景を抜いて背景に重ね、全体をキャラ側のモデルで軽く描き直す。気に入った背景は `{"file": …}` で既存の画像として渡せる。途中の画像はすべて出力フォルダに残る。サンプル: [examples/compose.json](examples/compose.json) |
-| `artgen tui` | 作者向けの画面。出力フォルダを一覧し（1 枚目のサムネイルと、yes・no・未判定の数も出る）、画像を開き（`o`）、採用か却下かの印を付ける（`y` / `n` / `u`。`<out>/.marks.json` に残る）。Workflows のタブでは同梱と作品側のワークフローをノードごとに見られ、`w` で選んだ出力の `workflow.json`（値を埋めた後のもの）を表示する。Runs のタブで実行中の生成（ジョブの進み具合をバーで表示）と Modal の App を見られ、`S` を 2 回押すと App を止める |
+| `artgen tui` | 作者向けの画面。出力フォルダを一覧し（1 枚目のサムネイルと、yes・no・未判定の数も出る）、画像を開き（`o`）、採用か却下かの印を付ける（`y` / `n` / `u`。`<out>/.marks.json` に残る）。`1` / `2` / `3` でタブを切り替える。Workflows のタブでは、同梱と作品側のワークフローを、出力から各ローダーまでさかのぼるツリーで表示する。`w` で選んだ出力の `workflow.json`（値を埋めた後のもの）を表示する。Runs のタブで実行中の生成（ジョブの進み具合をバーで表示）と Modal の App を見られ、`S` を 2 回押すと App を止める |
 | `artgen auth` / `artgen check` | Modal の認証 / GPU の確認 |
 | `artgen skill [--install DIR]` | エージェント向けの Skill を表示する。`DIR/artgen/SKILL.md`（例: `.claude/skills`）に書き出すこともできる |
 
