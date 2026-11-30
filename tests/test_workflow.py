@@ -154,6 +154,14 @@ class WorkflowTest(unittest.TestCase):
         with self.assertRaises(SystemExit):
             workflow.build(BASE | {"artists": "@a"})
 
+    def test_krea2_zeroes_the_negative_and_refuses_ref(self):
+        wf, _ = workflow.build(BASE | {"workflow": "krea2_t2i", "negative": "blurry"})
+        self.assertEqual(wf["7"]["inputs"], {"conditioning": ["6", 0]})
+        self.assertIn("krea2_gguf", [m["key"] for m in models.resolve(workflow.build(BASE | {"workflow": "krea2_gguf_t2i"})[0], models.catalog())])
+        for bad in ({"workflow": "krea2_t2i", "ref": str(self.d / "src.png")}, {"workflow": "krea2_t2i", "model": "krea2_gguf"}):
+            with self.assertRaises(SystemExit):
+                workflow.build(BASE | bad)
+
     def test_catalog_rejects_url_without_sha256(self):
         with self.assertRaises(SystemExit):
             models.catalog([{"key": "x", "folder": "loras", "url": "https://e.x/a", "file": "a"}])

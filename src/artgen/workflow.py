@@ -12,7 +12,7 @@ LATENT, POS, NEG, SAMPLER, HIRES_SAMPLER = "5", "6", "7", "3", "13"
 STAGE1_DECODE, STAGE2_DECODE = "10", "14"
 # Main model loaders: the volume folder its weights live in, and the input that names them.
 LOADERS = {"CheckpointLoaderSimple": ("checkpoints", "ckpt_name"), "UNETLoader": ("diffusion_models", "unet_name"),
-           "UnetLoaderGGUF": ("unet", "unet_name")}
+           "UnetLoaderGGUF": ("diffusion_models", "unet_name")}
 # Every key a job may carry; GEN_ONLY ones need a workflow that samples (not post or ph3_edit).
 GEN_ONLY = {"mask", "denoise", "ref", "ref_mask", "ref_model", "ref_weight", "ref_end_at", "ref_weight_type", "ref_embeds_scaling",
             "ref_hires", "refs", "ref_mode", "ref_fidelity", "artists", "control", "loras", "stages", "steps", "cfg", "sampler", "scheduler", "model", "hires", "detailer"}
@@ -130,6 +130,8 @@ def build(job: dict, cat: dict[str, dict] | None = None, dirs=()) -> tuple[dict,
             raise SystemExit(f"unknown model {key!r}; declare it with [[model]]")
         if cat[key]["folder"] != folder:
             raise SystemExit(f"model {key!r} is in {cat[key]['folder']!r}; {job['workflow']} loads one from {folder!r}")
+        if cat[key]["file"].endswith(".gguf") != (wf[L["main"]]["class_type"] == "UnetLoaderGGUF"):
+            raise SystemExit(f"model {key!r} needs the {'GGUF' if cat[key]['file'].endswith('.gguf') else 'plain'} loader; pick the matching workflow")
         wf[L["main"]]["inputs"][field] = f"${key}"
     main = wf[L["main"]]["inputs"][LOADERS[wf[L["main"]]["class_type"]][1]]
     arch = cat.get(main[1:], {}).get("arch") if main.startswith("$") else None
@@ -145,7 +147,8 @@ def build(job: dict, cat: dict[str, dict] | None = None, dirs=()) -> tuple[dict,
             raise SystemExit(f"unknown lora {lo['model']!r}; declare it with [[model]]")
     triggers = [cat[lo["model"]]["trigger"] for lo in loras if cat[lo["model"]].get("trigger")]
     wf[POS]["inputs"]["text"] = ", ".join([job["prompt"], *triggers])
-    wf[NEG]["inputs"]["text"] = job["negative"]
+    if "text" in wf[NEG]["inputs"]:  # a distilled model at cfg 1 zeroes the negative out instead (krea2)
+        wf[NEG]["inputs"]["text"] = job["negative"]
     wf[LATENT]["inputs"].update(width=job["width"], height=job["height"], batch_size=job["n"])
     if "steps" in job:  # first pass only; the second pass and the detailer keep the workflow's value
         wf[SAMPLER]["inputs"]["steps"] = job["steps"]

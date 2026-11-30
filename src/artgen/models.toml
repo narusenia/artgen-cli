@@ -164,3 +164,38 @@ repo = "LyliaEngine/Anima_Detail_Tweaker"
 rev = "d2fafbd6ddb33f85fab75cf198c471b91f9cf692"
 file = "Anima_Detail_Tweaker.safetensors"
 license = "cdla-permissive-2.0 (as given by the Hugging Face mirror)"
+
+# Krea 2 Turbo (12B, distilled to 8 steps at cfg 1; prompts in plain sentences): workflow krea2_t2i.
+# Comfy-Org's fp8 files: 12 GB model and a 5 GB text encoder; start on T4, move to L4 if it runs out of memory.
+[[model]]
+key = "krea2"
+folder = "diffusion_models"
+repo = "Comfy-Org/Krea-2"
+rev = "588feaf955b08b9ac4723eeb751752ab045dba71"
+file = "diffusion_models/krea2_turbo_fp8_scaled.safetensors"
+arch = "krea2"
+license = "Krea 2 Community License (read it before paid work)"
+
+[[model]]
+key = "krea2_text_encoder"
+folder = "text_encoders"
+repo = "Comfy-Org/Krea-2"
+rev = "588feaf955b08b9ac4723eeb751752ab045dba71"
+file = "text_encoders/qwen3vl_4b_fp8_scaled.safetensors"
+
+[[model]]
+key = "krea2_vae"
+folder = "vae"
+repo = "Comfy-Org/Krea-2"
+rev = "588feaf955b08b9ac4723eeb751752ab045dba71"
+file = "vae/qwen_image_vae.safetensors"
+
+# Krea 2 Turbo as GGUF Q5_1 (10 GB, close to BF16 per its card): workflow krea2_gguf_t2i, molbal's ComfyUI-GGUF fork.
+[[model]]
+key = "krea2_gguf"
+folder = "diffusion_models"
+repo = "molbal/krea2-gguf"
+rev = "6ea2651e7df66d7585f6ffee804b20e92fb38b8a"
+file = "krea2_turbo_bf16-Q5_1.gguf"
+arch = "krea2"
+license = "Krea 2 Community License (read it before paid work)"

@@ -50,6 +50,10 @@ comfy_image = (
         # Anima-Artist-Mixer (GPL-3.0, no dependencies): job key artists
         f"git clone https://github.com/An1X3R/Anima-Artist-Mixer {COMFY_DIR}/custom_nodes/Anima-Artist-Mixer"
         f" && git -C {COMFY_DIR}/custom_nodes/Anima-Artist-Mixer checkout 6e83084b20f82ffbc001d4ff280c38e3a3675f29",
+        # molbal's fork of ComfyUI-GGUF (Apache-2.0) adds Krea 2; city96's original does not load it
+        f"git clone https://github.com/molbal/ComfyUI-GGUF {COMFY_DIR}/custom_nodes/ComfyUI-GGUF"
+        f" && git -C {COMFY_DIR}/custom_nodes/ComfyUI-GGUF checkout 35da9968d8eeb0a3c03a1e468203ffd2f6f48348",
+        "pip install 'gguf>=0.13.0'",
     )
     # Impact-Pack logs a KeyError traceback on every fresh container when its ini is missing
     .run_commands(f"printf '[default]\\n' > {COMFY_DIR}/custom_nodes/ComfyUI-Impact-Pack/impact-pack.ini")
