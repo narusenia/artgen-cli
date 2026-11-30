@@ -41,18 +41,29 @@ def mark(out: Path, name: str, verdict: str | None) -> dict[str, str]:
     return m
 
 
-def run(out: Path, show) -> None:
+def summary(wf: dict) -> str:
+    """One line per node, in id order: id, class, inputs from other nodes (name<-id) and set values."""
+    lines = []
+    for k in sorted(wf, key=lambda k: (not k.isdigit(), int(k) if k.isdigit() else k)):
+        n = wf[k]
+        links = [f"{name}<-{v[0]}" for name, v in n["inputs"].items() if isinstance(v, list) and len(v) == 2 and isinstance(v[0], str)]
+        values = [f"{name}={v}" for name, v in n["inputs"].items() if not isinstance(v, list) and not (isinstance(v, str) and len(v) > 40)]
+        lines.append(f"{k:>3}  {n['class_type']:<28} {' '.join(links)}  {' '.join(values)}".rstrip())
+    return "\n".join(lines)
+
+
+def run(out: Path, show, workflow_dirs: list[Path] = ()) -> None:
     from textual.app import App, ComposeResult
     from textual.binding import Binding
     from textual.widgets import DataTable, Footer, Header, Static, TabbedContent, TabPane
 
-    from artgen import runs
+    from artgen import runs, workflow
 
     class Artgen(App):
         TITLE = "artgen"
         BINDINGS = [
             Binding("y", "verdict('yes')", "yes"), Binding("n", "verdict('no')", "no"), Binding("u", "verdict(None)", "clear"),
-            Binding("o", "open", "open images"), Binding("r", "refresh", "refresh"),
+            Binding("o", "open", "open images"), Binding("w", "used", "workflow used"), Binding("r", "refresh", "refresh"),
             Binding("S", "stop", "stop Modal apps"), Binding("q", "quit", "quit"),
         ]
         armed = False  # S must be pressed twice: stopping kills runs in progress
@@ -63,6 +74,9 @@ def run(out: Path, show) -> None:
                 with TabPane("Outputs", id="outputs"):
                     yield DataTable(id="folders", cursor_type="row")
                     yield Static(id="files")
+                with TabPane("Workflows", id="workflows"):
+                    yield DataTable(id="wflist", cursor_type="row")
+                    yield Static(id="wfview")
                 with TabPane("Runs", id="runs"):
                     yield DataTable(id="apps", cursor_type="row")
                     yield Static(id="status")
@@ -71,6 +85,10 @@ def run(out: Path, show) -> None:
         def on_mount(self) -> None:
             self.query_one("#folders", DataTable).add_columns("mark", "folder", "images")
             self.query_one("#apps", DataTable).add_columns("kind", "id", "state")
+            w = self.query_one("#wflist", DataTable)
+            w.add_columns("workflow", "from")
+            for name, path in sorted(workflow._sources(workflow_dirs).items()):
+                w.add_row(name, "work" if any(path.parent == Path(d) for d in workflow_dirs) else "bundled")
             self.action_refresh()
             self.query_one("#folders", DataTable).focus()
             self.set_interval(10, self._runs)
@@ -107,6 +125,10 @@ def run(out: Path, show) -> None:
             self.query_one("#status", Static).update(f"{len(apps)} artgen app(s) up on Modal. S twice stops them all.")
 
         def on_data_table_row_highlighted(self, event: DataTable.RowHighlighted) -> None:
+            if event.data_table.id == "wflist":
+                name = str(event.data_table.get_row_at(event.cursor_row)[0])
+                text = workflow._sources(workflow_dirs)[name].read_text(encoding="utf-8")
+                self.query_one("#wfview", Static).update(summary(json.loads(text)))
             if event.data_table.id == "folders" and (d := self._selected()):
                 self.query_one("#files", Static).update("\n".join(p.name for p in images(d)) or "(no images)")
 
@@ -118,6 +140,12 @@ def run(out: Path, show) -> None:
         def action_open(self) -> None:
             if (d := self._selected()) and (pics := images(d)):
                 show(pics)
+
+        def action_used(self) -> None:
+            """The filled workflow.json that made the selected output folder, in the Workflows tab."""
+            if (d := self._selected()) and (f := d / "workflow.json").is_file():
+                self.query_one("#wfview", Static).update(f"{d.name}/workflow.json\n" + summary(json.loads(f.read_text())))
+                self.query_one(TabbedContent).active = "workflows"
 
         def action_stop(self) -> None:
             if not self.armed:

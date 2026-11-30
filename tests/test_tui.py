@@ -22,5 +22,16 @@ class TuiTest(unittest.TestCase):
             self.assertEqual(tui.folders(Path(d, "missing")), [])
 
 
+    def test_summary_lists_nodes_with_links_and_values(self):
+        import json
+        from importlib.resources import files
+
+        wf = json.loads(files("artgen").joinpath("workflows", "sdxl_txt2img.json").read_text())
+        lines = tui.summary(wf).splitlines()
+        self.assertTrue(lines[0].lstrip().startswith("3  KSampler"))
+        self.assertIn("model<-4", lines[0])
+        self.assertIn("steps=28", lines[0])
+        self.assertEqual(len(lines), len(wf))
+
 if __name__ == "__main__":
     unittest.main()

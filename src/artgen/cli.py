@@ -66,7 +66,8 @@ def cmd_show(a: argparse.Namespace) -> None:
 def cmd_tui(_: argparse.Namespace) -> None:
     from artgen import tui
 
-    tui.run(project.load().out, show)
+    p = project.load()
+    tui.run(p.out, show, [p.workflows] if p.workflows else [])
 
 
 def cmd_auth(_: argparse.Namespace) -> None:
