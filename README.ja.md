@@ -4,6 +4,22 @@
 
 設定画と構図の参照を作るための、コマンドラインの画像パイプライン。ComfyUI を [Modal](https://modal.com) の GPU で動かして生成と編集を行い、ポーズの下絵は手元の CPU で Blender を使って描く。特定の作品には依存せず、作品ごとの設定は `artgen.toml` に書く。
 
+## 作例
+
+T4 で、低い解像度・1 枚ずつ描いた試し描き。時間はジョブ 1 本あたりで、初回のモデルの読み込みを含む。
+
+| `anima_t2i`（107 秒） | `anima_turbo_t2i`（14 秒） | `anima_hires_detailer`（133 秒） | `ref` の SnapRef `char`（93 秒） |
+| --- | --- | --- | --- |
+| ![anima_t2i](docs/gallery/anima_t2i.jpg) | ![anima_turbo_t2i](docs/gallery/anima_turbo_t2i.jpg) | ![anima_hires_detailer](docs/gallery/anima_hires_detailer.jpg) | ![snapref char](docs/gallery/snapref_char.jpg) |
+
+SnapRef の例は、左端の `anima_t2i` の画像を参照画像にして、別の場面に置いたもの。
+
+| `krea2_t2i`（73 秒） | `krea2_hires`（75 秒） | `artgen compose` 重ねた直後 | `artgen compose` 描き直し後（全体で 125 秒） |
+| --- | --- | --- | --- |
+| ![krea2_t2i](docs/gallery/krea2_t2i.jpg) | ![krea2_hires](docs/gallery/krea2_hires.jpg) | ![composite](docs/gallery/compose_composite.jpg) | ![blend](docs/gallery/compose_blend.jpg) |
+
+compose の例は、背景に `krea2_hires` の画像、キャラクターに `anima_t2i` の画像を使い、Anima で描き直したもの。
+
 ## インストール
 
 Python 3.13 が必要（bpy 5.2 LTS が 3.13 用しかないため）。

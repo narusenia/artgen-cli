@@ -4,6 +4,22 @@
 
 A command-line image pipeline for character sheets and composition references. It drives ComfyUI on a [Modal](https://modal.com) GPU and renders pose underlays with Blender on the local CPU. It is not tied to any one work: each work describes itself in an `artgen.toml`.
 
+## Gallery
+
+Test pictures on a T4, at low resolution, one per job. Times are per job and include loading the model the first time.
+
+| `anima_t2i` (107 s) | `anima_turbo_t2i` (14 s) | `anima_hires_detailer` (133 s) | `ref` through SnapRef `char` (93 s) |
+| --- | --- | --- | --- |
+| ![anima_t2i](docs/gallery/anima_t2i.jpg) | ![anima_turbo_t2i](docs/gallery/anima_turbo_t2i.jpg) | ![anima_hires_detailer](docs/gallery/anima_hires_detailer.jpg) | ![snapref char](docs/gallery/snapref_char.jpg) |
+
+The SnapRef picture takes the `anima_t2i` picture on the left as its reference and puts the character in another scene.
+
+| `krea2_t2i` (73 s) | `krea2_hires` (75 s) | `artgen compose`, composite | `artgen compose`, redrawn (125 s in all) |
+| --- | --- | --- | --- |
+| ![krea2_t2i](docs/gallery/krea2_t2i.jpg) | ![krea2_hires](docs/gallery/krea2_hires.jpg) | ![composite](docs/gallery/compose_composite.jpg) | ![blend](docs/gallery/compose_blend.jpg) |
+
+The compose example takes the `krea2_hires` picture as the background and the `anima_t2i` picture as the character, and redraws them with Anima.
+
 ## Install
 
 Python 3.13 is required (bpy 5.2 LTS ships for 3.13 only).
