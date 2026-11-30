@@ -158,19 +158,19 @@ Anima では、`artists` で絵師のタグを混ぜられる。Anima-Artist-Mix
 
 ### Outputs
 
-![Outputs タブ](docs/features/tui_outputs.svg)
+![Outputs タブ](docs/features/tui_outputs.png)
 
 出力フォルダを新しい順に並べる。右側には、選んだフォルダの 1 枚目のサムネイルと、画像のファイル名を表示する。`y` と `n` でフォルダに yes か no の印を付け、`u` で印を消す。印は `<out>/.marks.json` に残るので、エージェントも作者の判定を読める。上の行には、yes・no・未判定のフォルダの数が出る。`o` で、フォルダの画像をシステムのビューアで開く。
 
 ### Workflows
 
-![Workflows タブ](docs/features/tui_workflows.svg)
+![Workflows タブ](docs/features/tui_workflows.png)
 
 同梱と作品側のワークフローを、保存される画像から各ローダーまでさかのぼるツリーで表示する。各行には、ノードの種類、番号、値が出る。2 回目以降に出てくるノードは、`↑` と番号だけで示す。Outputs タブで `w` を押すと、選んだフォルダを作った `workflow.json` を表示する。実際に使った seed とモデルが値として入っている。プロンプトのような長い文字列は、ツリーには出さない。
 
 ### Runs
 
-![Runs タブ](docs/features/tui_runs.svg)
+![Runs タブ](docs/features/tui_runs.png)
 
 実行中の生成を、終わったジョブの数のバーと一緒に表示する。Modal で動いている artgen の App も並ぶ。`S` を 2 回押すと、Modal の artgen の App を全部止める。上の画像はサンプルのデータで表示している。
 

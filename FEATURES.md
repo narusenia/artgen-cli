@@ -158,19 +158,19 @@ The output folder keeps the background, the character, the composite, the redraw
 
 ### Outputs
 
-![Outputs tab](docs/features/tui_outputs.svg)
+![Outputs tab](docs/features/tui_outputs.png)
 
 The output folders, newest first. The right side shows the first picture of the selected folder as a thumbnail and the names of its pictures. `y` and `n` mark the folder yes or no, and `u` clears the mark. The marks are kept in `<out>/.marks.json`, so an agent can read the author's verdicts. The line at the top counts yes, no and unmarked folders. `o` opens the folder's pictures in the system viewer.
 
 ### Workflows
 
-![Workflows tab](docs/features/tui_workflows.svg)
+![Workflows tab](docs/features/tui_workflows.png)
 
 The bundled workflows and the work's own, shown as a tree from the saved picture back to the loaders. Each line shows the node class, its id and its values; a node reached a second time is shown as `↑` and its id. In the Outputs tab, `w` shows the filled `workflow.json` that made the selected folder, with the seed and model that were actually used. Long text, such as prompts, is left out of the tree.
 
 ### Runs
 
-![Runs tab](docs/features/tui_runs.svg)
+![Runs tab](docs/features/tui_runs.png)
 
 Runs in progress, with a bar of their finished jobs, and the artgen apps up on Modal. Pressing `S` twice stops every artgen app on Modal. The picture above shows sample data.
 
