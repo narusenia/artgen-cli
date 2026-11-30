@@ -107,7 +107,7 @@ def thumbnail(path: Path, width: int = 48, lines: int = 24):
 
     try:
         with Image.open(path) as im:
-            im = im.convert("RGB")
+            im = Image.alpha_composite(Image.new("RGBA", im.size, (40, 40, 40, 255)), im.convert("RGBA")).convert("RGB")  # cut-outs on dark grey
             width = min(width, max(1, round(2 * lines * im.width / im.height)))  # tall pictures get narrower, not taller
             h = max(2, round(width * im.height / im.width) // 2 * 2)
             px = im.resize((width, h)).load()
@@ -188,19 +188,32 @@ def run(out: Path, show, workflow_dirs: list[Path] = ()) -> None:
             self.query_one("#counts", Static).update(counts(out))
             self._runs()
 
+        apps: list = []
+
         def _runs(self) -> None:
+            """Local runs now; the Modal list (a slow subprocess) in a thread, so the screen never waits on it."""
+            self._draw_runs()
+            self.run_worker(self._fetch_apps, thread=True, exclusive=True, group="modal")
+
+        def _fetch_apps(self) -> None:
+            try:
+                apps, status = runs.modal_apps(), None
+            except Exception as e:  # not logged in, no network, timed out: show it instead of crashing the screen
+                apps, status = [], f"modal app list failed: {e}"
+            self.call_from_thread(self._got_apps, apps, status)
+
+        def _got_apps(self, apps: list, status: str | None) -> None:
+            self.apps = apps
+            self._draw_runs()
+            self.query_one("#status", Static).update(status or f"{len(apps)} artgen app(s) up on Modal. S twice stops them all.")
+
+        def _draw_runs(self) -> None:
             t = self.query_one("#apps", DataTable)
             t.clear()
             for r in runs.running(out):
                 t.add_row("local run", str(r["pid"]), bar(r.get("done", len(r["dests"])), r.get("jobs", 0)) + " jobs")
-            try:
-                apps = runs.modal_apps()
-            except Exception as e:  # not logged in, no network: show it instead of crashing the screen
-                self.query_one("#status", Static).update(f"modal app list failed: {e}")
-                return
-            for a in apps:
+            for a in self.apps:
                 t.add_row("Modal app", a["app_id"], a["state"])
-            self.query_one("#status", Static).update(f"{len(apps)} artgen app(s) up on Modal. S twice stops them all.")
 
         def on_data_table_row_highlighted(self, event: DataTable.RowHighlighted) -> None:
             if event.data_table.id == "wflist":
@@ -211,6 +224,10 @@ def run(out: Path, show, workflow_dirs: list[Path] = ()) -> None:
                 pics = images(d)
                 self.query_one("#thumb", Static).update(thumbnail(pics[0]) if pics else "")
                 self.query_one("#files", Static).update("\n".join(p.name for p in pics) or "(no images)")
+
+        def check_action(self, action: str, parameters: tuple) -> bool:
+            # y / n / u / o / w act on the selected output folder, which is only on screen in the Outputs tab
+            return action not in ("verdict", "open", "used") or self.query_one(TabbedContent).active == "outputs"
 
         def action_verdict(self, verdict: str | None) -> None:
             if d := self._selected():
@@ -240,8 +257,12 @@ def run(out: Path, show, workflow_dirs: list[Path] = ()) -> None:
                 self.notify("Press S again to stop every artgen app on Modal.", severity="warning")
                 return
             self.armed = False
+            self.notify("stopping…")
+            self.run_worker(self._stop, thread=True, group="modal-stop")
+
+        def _stop(self) -> None:
             stopped = runs.stop_all()
-            self.notify(f"stopped {len(stopped)} app(s)")
-            self._runs()
+            self.call_from_thread(self.notify, f"stopped {len(stopped)} app(s)")
+            self.call_from_thread(self._runs)
 
     Artgen().run()

@@ -14,7 +14,8 @@ LIVE = ("ephemeral", "deployed", "initializing", "running")
 
 def modal_apps() -> list[dict]:
     """artgen apps on the Modal account that are still up, wherever they were started."""
-    out = subprocess.run([sys.executable, "-m", "modal", "app", "list", "--json"], capture_output=True, text=True, check=True).stdout
+    out = subprocess.run([sys.executable, "-m", "modal", "app", "list", "--json"], capture_output=True, text=True, check=True,
+                         timeout=30).stdout
     return [a for a in json.loads(out) if a["description"] == APP and a["state"] in LIVE]
 
 
