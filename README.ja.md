@@ -2,13 +2,13 @@
 
 [English](README.md)
 
-設定画と構図の参照を作る、コマンドラインの画像パイプライン。ComfyUI を [Modal](https://modal.com) の GPU で動かし、ポーズの下絵は手元の CPU で Blender を使って描く。特定の作品には依存しない。作品ごとの設定は `artgen.toml` に書く。
+設定画と構図の参照を作るための、コマンドラインの画像パイプライン。ComfyUI を [Modal](https://modal.com) の GPU で動かして生成と編集を行い、ポーズの下絵は手元の CPU で Blender を使って描く。特定の作品には依存せず、作品ごとの設定は `artgen.toml` に書く。
 
-## 入れ方
+## インストール
 
-Python 3.13 が要る（bpy 5.2 LTS が 3.13 用しかないため）。
+Python 3.13 が必要（bpy 5.2 LTS が 3.13 用しかないため）。
 
-mise を使う場合は、作品の `mise.toml` に次を書いて `mise install` する。
+mise を使う場合は、作品の `mise.toml` に次を書いて `mise install` を実行する。
 
 ```toml
 [tools]
@@ -21,34 +21,34 @@ uv で直接入れる場合:
 uv tool install --python 3.13 git+ssh://git@github.com/narusenia/artgen-cli.git
 ```
 
-マシンごとに 1 回だけ:
+続けて、マシンごとに 1 回だけ次を実行する。
 
 ```bash
-artgen auth    # Modal の認証（対話）
-artgen check   # T4 を数秒借りて、使えるか確かめる
+artgen auth    # Modal にログインする（対話）
+artgen check   # T4 を数秒借りて、GPU を使えるか確かめる
 ```
 
 ## コマンド
 
 | コマンド | すること |
 | --- | --- |
-| `artgen gen` | Modal の ComfyUI で生成する。`--backend local` で手元の ComfyUI でも生成できる。`--preset <人物>/<名前>`、`--prompt`、まとめて流すなら `--jobs <file.json>`。`--dry-run` で展開したジョブを表示する |
+| `artgen gen` | Modal の ComfyUI で生成する。`--backend local` を付けると手元の ComfyUI で生成する。入力は `--preset <人物>/<名前>`、`--prompt`、まとめて流すなら `--jobs <file.json>`。`--dry-run` は展開したジョブを表示して止まる |
 | `artgen edit <画像> "<指示>"` | P-H3-Image（`ph3_edit`）で、指示どおりに画像を直す。`--images` で、指示の中で `<Picture 2>` … と呼ぶ画像を足す。初回に約 20GB の重みを取得する。T4 で `--megapixels 1` なら約 3 分半 |
-| `artgen wait` | 裏で動かした `gen` が終わるまで待ち、出力先のフォルダを表示する。エージェント向け |
+| `artgen compose <compose.json>` | 背景とキャラクターを別々のモデルで描いて重ね、1 枚の絵に仕上げる（[背景とキャラクターの合成](#背景とキャラクターの合成)） |
+| `artgen tui` | 作者向けの画面。出力の確認と採否の記録、ワークフローの表示、実行の監視を行う（[TUI](#tui)） |
+| `artgen wait` | バックグラウンドで実行した `gen` が終わるまで待ち、出力フォルダを表示する。エージェント向け |
 | `artgen stop` | Modal のアカウントで動いている artgen の App をすべて止める |
 | `artgen underlay <shot.json>` | 撮影指示から深度と OpenPose の下絵を描く（手元の CPU） |
 | `artgen sheet <sheet.toml>` | 設定画に見出し・注記・項目表・配色見本を重ねる |
 | `artgen show <path>...` | 画像やフォルダを OS のビューアで開く |
-| `artgen compose <compose.json>` | 背景とキャラを別々のモデル（例: Krea 2 と Anima）で 1 回の Modal セッションの中で描く。キャラは背景を抜いて背景に重ね、全体をキャラ側のモデルで軽く描き直す。気に入った背景は `{"file": …}` で既存の画像として渡せる。途中の画像はすべて出力フォルダに残る。サンプル: [examples/compose.json](examples/compose.json) |
-| `artgen tui` | 作者向けの画面。出力フォルダを一覧し（1 枚目のサムネイルと、yes・no・未判定の数も出る）、画像を開き（`o`）、採用か却下かの印を付ける（`y` / `n` / `u`。`<out>/.marks.json` に残る）。`1` / `2` / `3` でタブを切り替える。Workflows のタブでは、同梱と作品側のワークフローを、出力から各ローダーまでさかのぼるツリーで表示する。`w` で選んだ出力の `workflow.json`（値を埋めた後のもの）を表示する。Runs のタブで実行中の生成（ジョブの進み具合をバーで表示）と Modal の App を見られ、`S` を 2 回押すと App を止める |
-| `artgen auth` / `artgen check` | Modal の認証 / GPU の確認 |
+| `artgen auth` / `artgen check` | Modal へのログイン / GPU の確認 |
 | `artgen skill [--install DIR]` | エージェント向けの Skill を表示する。`DIR/artgen/SKILL.md`（例: `.claude/skills`）に書き出すこともできる |
 
-オプションは `artgen <コマンド> --help` で見られる。
+オプションは `artgen <コマンド> --help` で確認できる。
 
 ## 作品の設定
 
-artgen は今のフォルダから上へたどって `artgen.toml` を探す。パスはこのファイルからの相対で書く。どのキーも省ける。
+artgen は今いるフォルダから上へたどって `artgen.toml` を探す。パスはこのファイルからの相対パスで書く。どのキーも省略できる。
 
 ```toml
 out = "art/out"            # 生成した画像
@@ -67,23 +67,23 @@ max_apps = 1               # Modal のアカウントで同時に動かしてよ
 timeout = 900              # ComfyUI のコンテナ 1 つの制限時間（秒）
 scaledown = 30             # 使っていないコンテナを残す時間（秒）
 
-[gen]                      # artgen gen の既定値。コマンドで指定した値が優先
-workflow = "sdxl_txt2img"  # か sdxl_hires_detailer、sdxl_hires_eyes（モデルで拡大し、目も描き直す）
+[gen]                      # artgen gen の既定値。コマンドで指定した値が優先される
+workflow = "sdxl_txt2img"  # 同梱のワークフローは下の表を参照
 width = 832
 height = 1216
 n = 2
 negative = ""
 ```
 
-`max_apps` は、どのマシン・どの作品から起動した App も数える。上限に達していると、`gen` と `check` は起動しない。`artgen wait` で待つか、`artgen stop` で止める。
+`max_apps` は、どのマシン・どの作品から起動した App も数える。上限に達していると、`gen` と `check` は起動しない。`artgen wait` で終わるのを待つか、`artgen stop` で止める。
 
 ### 手元の ComfyUI
 
-`backend = "local"`（または `--backend local`）にすると、`gen` は `url` の ComfyUI にワークフローを送り、Modal の App は使わない。その ComfyUI には、Modal のイメージ（`src/artgen/remote.py`）と同じ custom node と、使うモデルを下のモデル一覧の名前で置いておく。
+`backend = "local"`（または `--backend local`）にすると、`gen` は `url` の ComfyUI にワークフローを送り、Modal の App は使わない。その ComfyUI には、Modal のイメージ（`src/artgen/remote.py`）と同じ custom node と、使うモデルを、下のモデル一覧と同じ名前で置いておく。
 
 ### モデル
 
-同梱のモデル一覧は [src/artgen/models.toml](src/artgen/models.toml)。ワークフローはモデルをキー（`$checkpoint`）で参照するので、作品の `artgen.toml` に同じキーの `[[model]]` を書けば差し替えられる。新しいキーも足せる。
+同梱のモデル一覧は [src/artgen/models.toml](src/artgen/models.toml)。ワークフローはモデルをキー（`$checkpoint`）で参照する。作品の `artgen.toml` に同じキーの `[[model]]` を書けば差し替えられ、新しいキーも足せる。
 
 ```toml
 [[model]]
@@ -94,22 +94,26 @@ file = "Illustrious-XL-v2.0.safetensors"
 # rev = "<commit>"                       # 版の固定。url = "https://…" と sha256 = "…" でも書ける
 ```
 
-Modal では、実行ごとにワークフローが使うモデルだけを、`artgen-models` の volume の `/models/<folder>/<file>` に一度だけ取得する。
+Modal では、実行ごとに、ワークフローが使うモデルだけを `artgen-models` の volume の `/models/<folder>/<file>` に取得する。取得は 1 回だけで、2 回目からは volume のものを使う。
 
-同梱のワークフロー:
+主モデル（checkpoint や UNET）には `arch`（`sdxl`、`anima`、`krea2`）を書ける。`ref` がどの仕組みで効くかと、ジョブで使えるキーは `arch` で決まる。作品で足した checkpoint や UNET にも書いておく。
 
-| ワークフロー | モデル | 補足 |
+`license` には重みのライセンスを書く。非商用（non-commercial）と書かれたモデルを使うと、実行のたびに注意が表示される。Anima や SnapRef など、同梱のモデルでこの条件があるものは `models.toml` に書いてある。
+
+### 同梱のワークフロー
+
+| ワークフロー | モデル | 内容 |
 | --- | --- | --- |
-| `sdxl_txt2img`、`sdxl_hires_detailer`、`sdxl_hires_eyes` | NoobAI-XL（SDXL） | 1 回描く。2 回描いて顔と手を描き直す。さらにモデルで拡大して目も描き直す |
-| `anima_t2i` | Anima base v1.0 | 30 steps、cfg 4。SnapRef（`ref`）と `artists` が使える |
-| `anima_turbo_t2i` | Anima Turbo v1.1 | 10 steps、cfg 1。構図を安く探し、選んだものを base で描き直す |
+| `sdxl_txt2img` | NoobAI-XL（SDXL） | 1 回描く |
+| `sdxl_hires_detailer` | NoobAI-XL（SDXL） | 2 回描き、顔と手を描き直す |
+| `sdxl_hires_eyes` | NoobAI-XL（SDXL） | `sdxl_hires_detailer` に加えて、モデルで拡大し、目も描き直す |
+| `anima_t2i` | Anima base v1.0 | 30 steps、cfg 4。`ref`（SnapRef）と `artists` を使える |
+| `anima_turbo_t2i` | Anima Turbo v1.1 | 10 steps、cfg 1。構図を安く探す用。選んだ構図は base で描き直す |
 | `anima_hires_detailer` | Anima base v1.0 | 2 回描き、顔と手を描き直す |
-| `krea2_t2i`、`krea2_gguf_t2i` | Krea 2 Turbo（12B） | 8 steps、cfg 1、negative は効かない。fp8 か GGUF Q5_1。T4 で試し、足りなければ L4 |
-| `krea2_hires` | Krea 2 Turbo | モデルで 1.5 倍に拡大し、軽く描き直す（denoise 0.35）。背景を描き込む用 |
-| `ph3_edit` | P-H3-Image | 指示で直す（`artgen edit`） |
+| `krea2_t2i`、`krea2_gguf_t2i` | Krea 2 Turbo（12B） | 8 steps、cfg 1。negative は効かない。重みは fp8 か GGUF Q5_1。まず T4 で試し、メモリが足りなければ L4 を使う |
+| `krea2_hires` | Krea 2 Turbo | モデルで 1.5 倍に拡大し、軽く描き直す（denoise 0.35）。背景の描き込み用 |
+| `ph3_edit` | P-H3-Image | 指示で画像を直す（`artgen edit`） |
 | `post` | — | `image` に `upscale` と `rembg` だけをかける |
-
-主モデルには `arch`（`sdxl`、`anima`、`krea2`）を書ける。`ref` の効き方と、ジョブで使えるキーがこれで決まるので、自前の checkpoint や UNET にも書く。`license` には重みのライセンスを書く。非商用とあれば、そのモデルを使う実行のたびに注意を表示する。Anima や SnapRef など、同梱でこの条件があるモデルは `models.toml` に書いてある。
 
 ## ジョブのキー
 
@@ -117,29 +121,57 @@ Modal では、実行ごとにワークフローが使うモデルだけを、`a
 
 | キー | すること |
 | --- | --- |
-| `ref`、`ref_*` | 参照画像。SDXL では IP-Adapter、Anima では SnapRef |
-| `refs`、`ref_mode`、`ref_fidelity` | Anima だけ。参照画像を 3 枚まで `[{image, weight}]`。モードは `cs`（キャラと画風）、`char`、`style` |
-| `artists` | Anima だけ。Anima-Artist-Mixer で絵師を混ぜる。`"@a, @b"`、重み付きなら `"1::@a, 2::@b"` |
+| `ref`、`ref_*` | 参照画像。SDXL では IP-Adapter、Anima では SnapRef で効く |
+| `refs`、`ref_mode`、`ref_fidelity` | Anima だけ。参照画像を 3 枚まで `[{image, weight}]` で渡す。モードは `cs`（キャラクターと画風）、`char`（キャラクター）、`style`（画風だけ） |
+| `artists` | Anima だけ。Anima-Artist-Mixer で絵師を混ぜる。`"@a, @b"`、重みを付けるなら `"1::@a, 2::@b"` |
 | `image`、`denoise` | img2img。`image` を `denoise`（既定 0.55）で描き直す |
 | `mask` | `image` の中を塗り直す（inpaint）。白い所を描き直す（`denoise` の既定は 0.9） |
 | `control` | SDXL だけ。下絵。`[{image, type = "depth" \| "openpose", strength, start_at, end_at}]` |
-| `upscale` | アップスケーラーで、この倍率に大きくする |
+| `upscale` | アップスケーラーで、この倍率に拡大する |
 | `rembg` | 背景を抜いて透過 PNG にする |
 | `style` | `<prompts>/styles/<名前>.toml`（positive、negative、loras）の画風。プロンプトの前に付く |
 | `loras` | `[{model, strength}]`。`folder = "loras"` の `[[model]]` で宣言した LoRA。`trigger` の語がプロンプトに入る |
 | `images`、`megapixels` | `ph3_edit` だけ。追加の画像と、直す大きさ（既定 4 メガピクセル） |
-| `model` | ワークフローの checkpoint か UNET を差し替える `[[model]]` のキー。同じ folder のものに限る |
-| `steps`、`cfg`、`sampler`、`scheduler` | サンプリング。`steps` は 1 回目だけ、ほかはすべての回にかかる |
-| `hires`、`detailer` | `{steps, denoise, cfg}`。2 回目の描き直しと、顔・手・目の描き直しに使う |
+| `model` | ワークフローの checkpoint か UNET を差し替える `[[model]]` のキー。同じ folder のモデルに限る |
+| `steps`、`cfg`、`sampler`、`scheduler` | サンプリングの設定。`steps` は 1 回目の描画だけ、ほかはすべての描画にかかる |
+| `hires`、`detailer` | `{steps, denoise, cfg}`。2 回目の描き直しと、顔・手・目の描き直しの設定 |
 | `stages` | 1 回目と 2 回目の途中の絵も保存する（hires のワークフロー） |
 
-知らないキーや、そのワークフローで使えないキーがあると、GPU を借りる前に止まる。
+存在しないキーや、そのワークフローで使えないキーがあると、GPU を借りる前に止まる。
 
-`post` ワークフローは `image` を読んで `upscale` と `rembg` だけをかける。例: `artgen gen --workflow post --image a.png --upscale 2 --rembg`
+`post` ワークフローは `image` を読み込み、`upscale` と `rembg` だけをかける。例: `artgen gen --workflow post --image a.png --upscale 2 --rembg`
+
+## 背景とキャラクターの合成
+
+`artgen compose <compose.json>` は、背景とキャラクターを別々のモデルで描き（例: 背景を Krea 2、キャラクターを Anima）、1 枚の絵に仕上げる。処理は次の順に進む。
+
+1. 背景とキャラクターを描く。キャラクターは背景を抜いて透過にする
+2. キャラクターを背景に重ねる。位置と大きさは `place` で指定する
+3. 重ねた絵全体を、キャラクター側のモデル・プロンプト・参照画像で軽く描き直す（`blend`。既定の denoise は 0.3）
+
+ジョブで描く段はすべて 1 回の Modal セッションで実行する。背景やキャラクターには、既にある画像を `{"file": "<画像>"}` で渡すこともできる。気に入った背景を残したまま、キャラクターだけ描き直せる。背景・キャラクター・重ねた直後・描き直した後の画像は、すべて出力フォルダに残る。サンプルは [examples/compose.json](examples/compose.json)。
+
+## TUI
+
+`artgen tui` は作者が使う画面で、3 つのタブがある。
+
+- Outputs: 出力フォルダの一覧。選んだフォルダの 1 枚目のサムネイルと、yes・no・未判定の数を表示する。採否の印は `<out>/.marks.json` に残る
+- Workflows: 同梱と作品側のワークフローを、出力から各ローダーまでさかのぼるツリーで表示する
+- Runs: 実行中の生成（ジョブの進み具合をバーで表示）と、Modal の App を表示する
+
+| キー | すること |
+| --- | --- |
+| `1` / `2` / `3` | タブを切り替える |
+| `y` / `n` / `u` | 選んだフォルダに yes / no の印を付ける / 印を消す |
+| `o` | 選んだフォルダの画像を開く |
+| `w` | 選んだ出力の `workflow.json`（値を埋めた後のもの）を Workflows のタブに表示する |
+| `r` | 一覧を読み直す |
+| `S` を 2 回 | Modal の artgen の App をすべて止める |
+| `q` | 終了する |
 
 ## サンプル
 
-[examples/](examples/) に、`artgen.toml`、`prompts/_style.toml`、`prompts/<人物>.toml`、ジョブファイル、撮影指示、設定画のサンプルを置いた。[examples/templates/](examples/templates/) には、モデルの系統ごとの出発点（`[gen]` の既定値、`[[model]]`、ジョブファイル）があり、作品にコピーして使える。
+[examples/](examples/) に、`artgen.toml`、`prompts/_style.toml`、`prompts/<人物>.toml`、ジョブファイル、撮影指示、設定画のサンプルを置いた。[examples/templates/](examples/templates/) には、モデルの系統ごとの出発点（`[gen]` の既定値、`[[model]]`、ジョブファイル）を置いた。作品にコピーして使える。
 
 ## プリセット
 
@@ -159,7 +191,7 @@ ref = "art/refs/uniform.png"   # IP-Adapter の参照画像（任意）
 note = "何を採用したか、なぜか"
 ```
 
-`artgen gen --preset <人物>/stance` は seed ごとに 1 ジョブ流す。0 以外の `--seed` を渡すと seeds の代わりにそれを使う。
+`artgen gen --preset <人物>/stance` は、seed ごとに 1 ジョブを実行する。0 以外の `--seed` を渡すと、seeds の代わりにその値を使う。
 
 ## 形式
 
@@ -170,7 +202,7 @@ note = "何を採用したか、なぜか"
 
 ## 費用
 
-Modal は秒単位の課金。既定値は安く済む設定にしてある。T4 を使い、制限時間は短く、使っていないコンテナは 30 秒で止まる。重みは Volume `artgen-models` に置き、ダウンロードは 1 回だけ。月の上限は Modal のワークスペースの設定で掛けておく。
+Modal は秒単位で課金される。既定値は費用を抑える設定にしてある。T4 を使い、制限時間は短く、使っていないコンテナは 30 秒で止まる。重みは Volume `artgen-models` に置き、ダウンロードは 1 回だけで済む。月の上限は Modal のワークスペースの設定で掛けておく。
 
 ## 開発
 
@@ -180,4 +212,4 @@ mise run test    # 単体テスト
 uv run artgen …  # チェックアウトから動かす
 ```
 
-予定は [TODO.md](TODO.md)、このリポジトリで作業するエージェント向けの決まりは [AGENTS.md](AGENTS.md)。
+予定は [TODO.md](TODO.md) に、このリポジトリで作業するエージェント向けの決まりは [AGENTS.md](AGENTS.md) に書いてある。

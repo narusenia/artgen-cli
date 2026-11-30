@@ -39,8 +39,8 @@ artgen check   # rent a T4 for a few seconds to confirm access
 | `artgen underlay <shot.json>` | Render depth and OpenPose underlays from a shot (local CPU) |
 | `artgen sheet <sheet.toml>` | Lay a title, callouts, a spec table and a palette over sheet pictures |
 | `artgen show <path>...` | Open images or folders in the system viewer |
-| `artgen compose <compose.json>` | Background and character from different models (e.g. Krea 2 and Anima) in one Modal session: the character is cut out, placed on the background and the whole picture is redrawn lightly with the character's model. A stage can be an existing picture (`{"file": …}`) to keep a background you liked. Every stage's pictures stay in the output folder. Sample: [examples/compose.json](examples/compose.json) |
-| `artgen tui` | For the author: browse output folders with a thumbnail of the first picture and counts of yes / no / open, open their images (`o`) and mark them yes or no (`y` / `n` / `u`, kept in `<out>/.marks.json`); `1` / `2` / `3` switch tabs; the Workflows tab draws bundled and work workflows as a tree from the output back to the loaders, and `w` shows the filled `workflow.json` of the selected output; the Runs tab lists runs with a progress bar of their jobs and Modal apps, `S` twice stops the apps |
+| `artgen compose <compose.json>` | Paint a background and a character with different models, put them together and finish them as one picture ([Background and character](#background-and-character)) |
+| `artgen tui` | A screen for the author: check outputs and record verdicts, view workflows, watch runs ([TUI](#tui)) |
 | `artgen auth` / `artgen check` | Modal login / GPU check |
 | `artgen skill [--install DIR]` | Print the agent skill, or write it to `DIR/artgen/SKILL.md` (e.g. `.claude/skills`) |
 
@@ -68,7 +68,7 @@ timeout = 900              # seconds per ComfyUI container
 scaledown = 30             # seconds an idle container stays up
 
 [gen]                      # defaults for `artgen gen`; the command line wins
-workflow = "sdxl_txt2img"  # or sdxl_hires_detailer, or sdxl_hires_eyes (model upscale and an eye pass)
+workflow = "sdxl_txt2img"  # see the table of bundled workflows below
 width = 832
 height = 1216
 n = 2
@@ -96,11 +96,17 @@ file = "Illustrious-XL-v2.0.safetensors"
 
 On Modal, each run downloads only the models its workflows use, once, to `/models/<folder>/<file>` on the `artgen-models` volume.
 
-Bundled workflows:
+A main model (a checkpoint or UNET) may carry `arch` (`sdxl`, `anima`, `krea2`). It decides how `ref` works and which keys a job can use, so give it to a checkpoint or UNET you add.
 
-| Workflow | Model | Notes |
+`license` records the weights' license. When it says non-commercial, every run that uses the model prints a note. Bundled models with such a license, such as Anima and SnapRef, are marked in `models.toml`.
+
+### Bundled workflows
+
+| Workflow | Model | What it does |
 | --- | --- | --- |
-| `sdxl_txt2img`, `sdxl_hires_detailer`, `sdxl_hires_eyes` | NoobAI-XL (SDXL) | One pass; two passes and face and hand passes; plus a model upscale and an eye pass |
+| `sdxl_txt2img` | NoobAI-XL (SDXL) | One pass |
+| `sdxl_hires_detailer` | NoobAI-XL (SDXL) | Two passes, then face and hand passes |
+| `sdxl_hires_eyes` | NoobAI-XL (SDXL) | `sdxl_hires_detailer` plus a model upscale and an eye pass |
 | `anima_t2i` | Anima base v1.0 | 30 steps, cfg 4; SnapRef (`ref`) and `artists` |
 | `anima_turbo_t2i` | Anima Turbo v1.1 | 10 steps, cfg 1: search compositions cheaply, then redraw the chosen one on base |
 | `anima_hires_detailer` | Anima base v1.0 | Two passes, then face and hand passes |
@@ -108,8 +114,6 @@ Bundled workflows:
 | `krea2_hires` | Krea 2 Turbo | Model upscale to 1.5x, then a light second pass (denoise 0.35): detailed backgrounds |
 | `ph3_edit` | P-H3-Image | Edit by instruction (`artgen edit`) |
 | `post` | — | Only `upscale` and `rembg` on `image` |
-
-A main model may carry `arch` (`sdxl`, `anima`, `krea2`): it decides what `ref` does and which keys a job can use, so give it to a checkpoint or UNET of your own. `license` records the weights' license; when it says non-commercial, every run that uses the model prints a note. Anima, SnapRef and other bundled models with such licenses are marked in `models.toml`.
 
 ## Job keys
 
@@ -136,6 +140,34 @@ A job (from `--jobs`, a preset or the command line) takes these keys besides the
 Unknown keys, and keys the workflow cannot use, stop the run before a GPU is started.
 
 The `post` workflow only loads `image` and applies `upscale` and `rembg`: `artgen gen --workflow post --image a.png --upscale 2 --rembg`.
+
+## Background and character
+
+`artgen compose <compose.json>` paints a background and a character with different models (for example the background with Krea 2 and the character with Anima) and finishes them as one picture:
+
+1. Paint the background and the character; the character is cut out to a transparent picture
+2. Put the character on the background, where and as large as `place` says
+3. Redraw the whole picture lightly with the character's model, prompt and references (`blend`, denoise 0.3 by default)
+
+Every stage that is a job runs in one Modal session. The background or the character can instead be an existing picture, `{"file": "<picture>"}`, so a background you liked stays while the character is redrawn. The background, the character, the composite and the redrawn picture all stay in the output folder. Sample: [examples/compose.json](examples/compose.json).
+
+## TUI
+
+`artgen tui` is a screen for the author with three tabs:
+
+- Outputs: the output folders, with a thumbnail of the first picture of the selected one and counts of yes, no and open. Verdicts are kept in `<out>/.marks.json`
+- Workflows: bundled and work workflows as a tree from the output back to the loaders
+- Runs: runs in progress, with a progress bar of their jobs, and the artgen apps on Modal
+
+| Key | What it does |
+| --- | --- |
+| `1` / `2` / `3` | Switch tabs |
+| `y` / `n` / `u` | Mark the selected folder yes / no / clear the mark |
+| `o` | Open the pictures of the selected folder |
+| `w` | Show the filled `workflow.json` of the selected output in the Workflows tab |
+| `r` | Reload |
+| `S` twice | Stop every artgen app on Modal |
+| `q` | Quit |
 
 ## Examples
 
