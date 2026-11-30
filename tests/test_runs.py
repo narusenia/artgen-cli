@@ -13,10 +13,22 @@ class RunsTest(unittest.TestCase):
                 record(out / "a")
                 self.assertEqual(len(runs.running(out)), 1)
             self.assertEqual(runs.running(out), [])
-            self.assertEqual(runs.wait(out, timeout=1, poll=0), [str(out / "a")])
-            self.assertEqual(runs.wait(out, timeout=1, poll=0), [])
+            self.assertEqual(runs.wait(out, timeout=1, poll=0), ([str(out / "a")], []))
+            self.assertEqual(runs.wait(out, timeout=1, poll=0), ([], []))
 
-    def test_marker_of_dead_process_is_dropped(self):
+    def test_wait_reports_a_failed_run_and_a_dead_one(self):
+        with tempfile.TemporaryDirectory() as t:
+            out = Path(t)
+            with self.assertRaises(RuntimeError), runs.marker(out, {"jobs": 2}) as record:
+                record(out / "a")
+                raise RuntimeError("boom")
+            (out / ".runs/999999.json").write_text('{"pid": 999999, "dests": []}')
+            dests, errors = runs.wait(out, timeout=1, poll=0)
+            self.assertEqual(dests, [str(out / "a")])
+            self.assertEqual(len(errors), 2)
+            self.assertIn("boom", "".join(errors))
+
+    def test_marker_of_dead_process_is_not_running(self):
         with tempfile.TemporaryDirectory() as t:
             out = Path(t)
             (out / ".runs").mkdir()

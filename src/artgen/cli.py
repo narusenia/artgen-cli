@@ -97,8 +97,11 @@ def cmd_check(_: argparse.Namespace) -> None:
 def cmd_wait(a: argparse.Namespace) -> None:
     from artgen import runs
 
-    for d in runs.wait(project.load().out, a.timeout):
+    dests, errors = runs.wait(a.out or project.load().out, a.timeout)
+    for d in dests:
         print(d)
+    if errors:
+        raise SystemExit("failed:\n" + "\n".join(errors))
 
 
 def cmd_stop(_: argparse.Namespace) -> None:
@@ -190,8 +193,9 @@ def parser() -> argparse.ArgumentParser:
 
     sub.add_parser("tui", help="browse outputs and mark them yes or no; watch runs and stop Modal apps (for the author)").set_defaults(func=cmd_tui)
 
-    w = sub.add_parser("wait", help="block until background gen runs in this project finish; print their output folders")
+    w = sub.add_parser("wait", help="block until background gen runs in this project finish; print their output folders; exit non-zero if one failed")
     w.add_argument("--timeout", type=float, default=1800, help="seconds (default 1800)")
+    w.add_argument("--out", type=Path, help="the --out given to gen or compose (default: out of artgen.toml)")
     w.set_defaults(func=cmd_wait)
     sub.add_parser("stop", help="stop every artgen app still up on the Modal account").set_defaults(func=cmd_stop)
 

@@ -70,32 +70,42 @@ def alive(pid: int) -> bool:
     return True
 
 
+def _write(f: Path, info: dict) -> None:
+    """Replaces the marker in one step, so a reader never sees half of it."""
+    tmp = f.with_suffix(".tmp")
+    tmp.write_text(json.dumps(info))
+    tmp.replace(f)
+
+
 @contextmanager
 def marker(out: Path, info: dict):
-    """<out>/.runs/<pid>.json while generating, renamed to <pid>.done at exit for `wait` to collect."""
+    """<out>/.runs/<pid>.json while generating, renamed to <pid>.done at exit for `wait` to collect; a failure is kept in "error"."""
     d = out / ".runs"
     d.mkdir(parents=True, exist_ok=True)
     f = d / f"{os.getpid()}.json"
     info = {"pid": os.getpid(), "started": time.time(), "dests": [], "done": 0, **info}
-    f.write_text(json.dumps(info))
+    _write(f, info)
 
     def record(dest: Path | None = None, step: bool = True) -> None:
         """A finished job (step) and, when given, the folder it wrote."""
         if dest:
             info["dests"].append(str(dest))
         info["done"] += step
-        f.write_text(json.dumps(info))
+        _write(f, info)
 
     try:
         yield record
+    except BaseException as e:
+        info["error"] = f"{type(e).__name__}: {e}"[:300]
+        raise
     finally:
         info["finished"] = time.time()
-        f.write_text(json.dumps(info))
+        _write(f, info)
         f.replace(d / f"{os.getpid()}.done")
 
 
 def running(out: Path) -> list[dict]:
-    """Runs still in progress; markers left by a crashed process are removed."""
+    """Runs still in progress; the marker of a process that died without finishing becomes a failed .done."""
     found = []
     for f in sorted((out / ".runs").glob("*.json")):
         try:
@@ -105,19 +115,24 @@ def running(out: Path) -> list[dict]:
         if alive(info["pid"]):
             found.append(info)
         else:
-            f.unlink(missing_ok=True)
+            _write(f, info | {"error": info.get("error", "the process ended without finishing")})
+            f.replace(f.with_suffix(".done"))
     return found
 
 
-def wait(out: Path, timeout: float, poll: float = 5) -> list[str]:
-    """Blocks until no run is in progress under `out`, then returns (and clears) the output folders of finished runs."""
+def wait(out: Path, timeout: float, poll: float = 5) -> tuple[list[str], list[str]]:
+    """Blocks until no run is in progress under `out`, then returns (and clears) the output folders of finished runs
+    and one line per run that failed."""
     deadline = time.time() + timeout
     while runs := running(out):
         if time.time() > deadline:
             raise SystemExit(f"still running after {timeout:.0f}s: pids {[r['pid'] for r in runs]}")
         time.sleep(poll)
-    dests = []
+    dests, errors = [], []
     for f in sorted((out / ".runs").glob("*.done")):
-        dests += json.loads(f.read_text())["dests"]
+        info = json.loads(f.read_text())
+        dests += info["dests"]
+        if "error" in info:
+            errors.append(f"pid {info['pid']}: {info['error']} ({info.get('done', 0)}/{info.get('jobs', '?')} jobs done)")
         f.unlink()
-    return dests
+    return dests, errors
