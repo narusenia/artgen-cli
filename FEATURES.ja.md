@@ -23,6 +23,32 @@ artgen でできることを機能ごとに、使うコマンドとジョブの�
 
 ジョブでは `workflow` でワークフローを選ぶ。同梱のワークフローは 3 つのモデルの系統に分かれる。作品のワークフローは、`artgen.toml` の `workflows` で指定したディレクトリに足せる（[docs/workflows.md](docs/workflows.md)）。
 
+### 同梱のワークフローの一覧
+
+| ワークフロー | モデル | 描き方 | 1 回目の描画 | 2 回目以降の描画 |
+| --- | --- | --- | --- | --- |
+| `sdxl_txt2img` | NoobAI-XL（SDXL） | 1 回描く | 28 steps、cfg 5、euler_ancestral / normal | なし |
+| `sdxl_hires_detailer` | NoobAI-XL（SDXL） | 1 回描き、1.5 倍に拡大してもう一度描き、顔と手を描き直す | 上と同じ | 2 回目は 20 steps・denoise 0.45。顔と手は 20 steps・denoise 0.4 |
+| `sdxl_hires_eyes` | NoobAI-XL（SDXL） | `sdxl_hires_detailer` と同じ流れで、拡大に拡大用のモデルを使い、顔と手のあとに目も描き直す | 上と同じ | 上と同じに加え、目を denoise 0.35 で描き直す |
+| `anima_t2i` | Anima base v1.0 | 1 回描く | 30 steps、cfg 4、euler / simple | なし |
+| `anima_turbo_t2i` | Anima Turbo v1.1 | 1 回描く。安く探す用 | 10 steps、cfg 1、euler / simple | なし |
+| `anima_hires_detailer` | Anima base v1.0 | 1 回描き、1.5 倍に拡大してもう一度描き、顔と手を描き直す | 30 steps、cfg 4 | 2 回目は 20 steps・denoise 0.45。顔と手は 20 steps・denoise 0.4 |
+| `krea2_t2i` | Krea 2 Turbo（fp8） | 1 回描く | 8 steps、cfg 1、euler / simple。ネガティブは使わない | なし |
+| `krea2_gguf_t2i` | Krea 2 Turbo（GGUF Q5_1） | 1 回描く | `krea2_t2i` と同じ | なし |
+| `krea2_hires` | Krea 2 Turbo（fp8） | 1 回描き、拡大用のモデルで 1.5 倍にして、軽く描き直す | `krea2_t2i` と同じ | 2 回目は 8 steps・denoise 0.35 |
+| `ph3_edit` | P-H3-Image | `image` を、プロンプトの指示どおりに編集する（`artgen edit`） | なし | なし |
+| `post` | なし | `image` に `upscale` と `rembg` をかけるだけで、描画はしない | なし | なし |
+
+ジョブで足せるものは、モデルの系統で変わる。
+
+| 系統 | `ref` | `control` | そのほか |
+| --- | --- | --- | --- |
+| SDXL | IP-Adapter | 深度と OpenPose、3 枚まで | なし |
+| Anima | SnapRef。`refs`、`ref_mode`、`ref_fidelity` も使える | 深度、3 枚まで | `artists` |
+| Krea 2 | 使えない | 深度、1 枚だけ | なし |
+
+描画をするワークフローは、どれも `image`（img2img）、`mask`（inpaint）、`loras`、`model`、サンプリングのキー、`upscale`、`rembg` を使える。各描画の steps と denoise は、ジョブごとに変えられる（[描き方の設定を変える](#描き方の設定を変える)）。
+
 ### Anima
 
 | `anima_t2i`（107 秒） | `anima_turbo_t2i`（14 秒） | `anima_hires_detailer`（133 秒） |

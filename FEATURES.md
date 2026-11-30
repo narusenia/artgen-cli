@@ -23,6 +23,32 @@ The pictures here are test pictures made on a T4 at low resolution to check that
 
 A job names a workflow with `workflow`. The bundled workflows belong to three model families; a work can add its own in the `workflows` directory of `artgen.toml` ([docs/workflows.md](docs/workflows.md)).
 
+### All bundled workflows
+
+| Workflow | Model | What it draws | First pass | Later passes |
+| --- | --- | --- | --- | --- |
+| `sdxl_txt2img` | NoobAI-XL (SDXL) | One pass | 28 steps, cfg 5, euler_ancestral / normal | — |
+| `sdxl_hires_detailer` | NoobAI-XL (SDXL) | One pass, then enlarged 1.5 times and drawn again, then the face and hands redrawn | same as above | Second pass 20 steps at denoise 0.45; face and hand passes 20 steps at denoise 0.4 |
+| `sdxl_hires_eyes` | NoobAI-XL (SDXL) | `sdxl_hires_detailer`, but enlarged with the upscale model, and the eyes redrawn after the face and hands | same as above | As above, plus an eye pass at denoise 0.35 |
+| `anima_t2i` | Anima base v1.0 | One pass | 30 steps, cfg 4, euler / simple | — |
+| `anima_turbo_t2i` | Anima Turbo v1.1 | One pass, for searching cheaply | 10 steps, cfg 1, euler / simple | — |
+| `anima_hires_detailer` | Anima base v1.0 | One pass, then enlarged 1.5 times and drawn again, then the face and hands redrawn | 30 steps, cfg 4 | Second pass 20 steps at denoise 0.45; face and hand passes 20 steps at denoise 0.4 |
+| `krea2_t2i` | Krea 2 Turbo (fp8) | One pass | 8 steps, cfg 1, euler / simple, no negative | — |
+| `krea2_gguf_t2i` | Krea 2 Turbo (GGUF Q5_1) | One pass | as `krea2_t2i` | — |
+| `krea2_hires` | Krea 2 Turbo (fp8) | One pass, then enlarged 1.5 times with the upscale model and drawn again lightly | as `krea2_t2i` | Second pass 8 steps at denoise 0.35 |
+| `ph3_edit` | P-H3-Image | Edits `image` by the instruction in the prompt (`artgen edit`) | — | — |
+| `post` | — | Only `upscale` and `rembg` on `image`; nothing is drawn | — | — |
+
+What a job can add depends on the model family:
+
+| Family | `ref` | `control` | Other |
+| --- | --- | --- | --- |
+| SDXL | IP-Adapter | depth and OpenPose, up to three | — |
+| Anima | SnapRef, also `refs`, `ref_mode`, `ref_fidelity` | depth, up to three | `artists` |
+| Krea 2 | — | one depth | — |
+
+Every workflow that draws takes `image` (img2img), `mask` (inpaint), `loras`, `model`, the sampling keys, `upscale` and `rembg`. The step counts and the denoise of each pass can be changed per job ([Changing how a picture is sampled](#changing-how-a-picture-is-sampled)).
+
 ### Anima
 
 | `anima_t2i` (107 s) | `anima_turbo_t2i` (14 s) | `anima_hires_detailer` (133 s) |
