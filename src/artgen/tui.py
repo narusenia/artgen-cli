@@ -192,7 +192,7 @@ def run(out: Path, show, workflow_dirs: list[Path] = ()) -> None:
             t = self.query_one("#apps", DataTable)
             t.clear()
             for r in runs.running(out):
-                t.add_row("local run", str(r["pid"]), bar(len(r["dests"]), r.get("jobs", 0)) + " jobs")
+                t.add_row("local run", str(r["pid"]), bar(r.get("done", len(r["dests"])), r.get("jobs", 0)) + " jobs")
             try:
                 apps = runs.modal_apps()
             except Exception as e:  # not logged in, no network: show it instead of crashing the screen

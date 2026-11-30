@@ -63,10 +63,18 @@ def marker(out: Path, info: dict):
     d = out / ".runs"
     d.mkdir(parents=True, exist_ok=True)
     f = d / f"{os.getpid()}.json"
-    info = {"pid": os.getpid(), "started": time.time(), "dests": [], **info}
+    info = {"pid": os.getpid(), "started": time.time(), "dests": [], "done": 0, **info}
     f.write_text(json.dumps(info))
+
+    def record(dest: Path | None = None, step: bool = True) -> None:
+        """A finished job (step) and, when given, the folder it wrote."""
+        if dest:
+            info["dests"].append(str(dest))
+        info["done"] += step
+        f.write_text(json.dumps(info))
+
     try:
-        yield lambda dest: (info["dests"].append(str(dest)), f.write_text(json.dumps(info)))
+        yield record
     finally:
         info["finished"] = time.time()
         f.write_text(json.dumps(info))

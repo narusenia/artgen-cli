@@ -65,6 +65,17 @@ class ComposeTest(unittest.TestCase):
                 compose.plan(self.p, spec)
 
 
+    def test_files_counts_and_blend_pass(self):
+        root = self.p.root
+        Image.new("RGB", (8, 8)).save(root / "bg.png")
+        Image.new("RGBA", (8, 8), (0, 0, 0, 255)).save(root / "opaque.png")
+        stages = compose.plan(self.p, {"background": {"file": "bg.png"}, "character": {"file": "opaque.png"}, "blend": {"prompt": "x"}})
+        self.assertEqual(stages["character"]["cutout"]["workflow"], "post")  # RGBA but nothing transparent
+        with self.assertRaises(SystemExit):  # 2 backgrounds, 1 character
+            compose.plan(self.p, {"background": {"prompt": "a", "n": 2}, "character": {"prompt": "b", "n": 1}})
+        stages = compose.plan(self.p, {"background": {"prompt": "a"}, "character": {"workflow": "anima_hires_detailer", "prompt": "b"}, "seed": 7})
+        self.assertEqual((stages["blend"]["workflow"], stages["blend"]["seed"]), ("anima_t2i", 7))
+
     def test_sample_plans(self):
         import json
 
