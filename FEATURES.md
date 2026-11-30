@@ -17,6 +17,7 @@ The pictures here are test pictures made on a T4 at low resolution to check that
 - [Models, families and licenses](#models-families-and-licenses)
 - [Templates](#templates)
 - [Keeping the cost down](#keeping-the-cost-down)
+- [Settings reference](#settings-reference)
 
 ## Workflows by model family
 
@@ -216,3 +217,132 @@ Workflows refer to models by key (`$anima`, `$checkpoint`). The bundled list is 
 - Put many jobs in one jobs file. One run starts one Modal session for all its jobs instead of a container per job.
 - Start with a T4. Every workflow pictured here ran on a T4; use an L4 only when a T4 runs out of memory.
 - Runs started in the background can be checked with `artgen wait`, or in the Runs tab of the TUI. Apps left up are stopped with `artgen stop`.
+
+## Settings reference
+
+Every file artgen reads, and every key it takes. An unknown key is an error, so a misspelt key stops the run instead of being ignored.
+
+### artgen.toml
+
+artgen looks for `artgen.toml` in the current directory and its parents. Paths in it are relative to the file. Every key is optional.
+
+| Key | Default | What it sets |
+| --- | --- | --- |
+| `out` | `"out"` | Folder of generated pictures |
+| `prompts` | `"prompts"` | Folder of presets (`_style.toml`, `<who>.toml`) and painting styles (`styles/<name>.toml`) |
+| `poses` | none | Extra pose shelf, searched before the bundled one |
+| `workflows` | none | Extra workflows (ComfyUI API format), searched before the bundled ones |
+
+`[comfy]`: where ComfyUI runs.
+
+| Key | Default | What it sets |
+| --- | --- | --- |
+| `backend` | `"modal"` | `"modal"` (a Modal GPU) or `"local"` (a ComfyUI already running) |
+| `url` | `"http://127.0.0.1:8188"` | The local ComfyUI |
+
+`[modal]`: the GPU and how long it stays up.
+
+| Key | Default | What it sets |
+| --- | --- | --- |
+| `gpu` | `"T4"` | The GPU used when `--gpu` is not given |
+| `gpus` | `["T4", "L4"]` | GPUs allowed with `--gpu` or a preset's `gpu`. Modal offers T4, L4, A10G, L40S, A100 and H100 |
+| `max_apps` | `1` | artgen apps allowed up at once on the Modal account. Apps started from other machines or works count too |
+| `timeout` | `900` | Seconds a ComfyUI container may run |
+| `scaledown` | `30` | Seconds an idle container stays up |
+
+`[gen]`: defaults for every job. Options on the command line and keys in a job win over them.
+
+| Key | Default |
+| --- | --- |
+| `workflow` | `"sdxl_txt2img"` |
+| `width`, `height` | `832`, `1216` |
+| `n` | `2` (pictures per job) |
+| `seed` | `0` |
+| `prompt`, `negative` | `""` |
+| `style` | `""` (no painting style) |
+| `tag` | `""` (added to the output folder's name) |
+
+`[[model]]`: replaces a model of the bundled list ([src/artgen/models.toml](src/artgen/models.toml)) by its key, or adds one. Repeat it for each model.
+
+| Key | Required | What it sets |
+| --- | --- | --- |
+| `key` | yes | The name workflows (`"$<key>"`) and jobs (`model`, `loras`) use |
+| `folder` | yes | The ComfyUI model folder: `checkpoints`, `diffusion_models`, `loras`, `controlnet`, `model_patches`, … |
+| `file` | yes | The path in the repository. It is also the name ComfyUI sees, unless `name` is given |
+| `repo` or `url` | one of them | A Hugging Face repository, or a direct https link |
+| `rev` | no | The commit of `repo` to download. Give it, so that the weights do not change under you |
+| `sha256` | with `url` | The hash the download must match |
+| `name` | no | The name ComfyUI sees, when it differs from `file` |
+| `arch` | for a main model | The family of a checkpoint or UNET: `sdxl`, `anima` or `krea2` |
+| `license` | no | The license of the weights. When it says non-commercial, runs that use the model print a note |
+| `trigger` | no | Words a LoRA needs; added to the prompt of a job that uses it |
+| `scale` | no | The factor of an upscale model (the bundled one is 4) |
+| `strip` | no | A prefix to remove from the weight names of a training checkpoint; the file is saved as `.safetensors` |
+
+### Jobs
+
+A job is one entry of a jobs file (`--jobs`, a JSON list), a preset, or the options of `artgen gen`. A job in a jobs file may also give `preset = "<who>/<name>"`; its own keys then win over the preset's.
+
+| Key | Default | What it does |
+| --- | --- | --- |
+| `workflow`, `prompt`, `negative`, `width`, `height`, `n`, `seed`, `tag`, `style` | from `[gen]` | As in `[gen]` |
+| `gpu` | `[modal] gpu` | The GPU this job needs. Every job of a run must use the same GPU |
+| `model` | the workflow's | Another checkpoint or UNET, by `[[model]]` key, from the same folder and family |
+| `steps` | the workflow's | Steps of the first pass |
+| `cfg`, `sampler`, `scheduler` | the workflow's | For every pass |
+| `hires` | the workflow's | `{steps, denoise, cfg}` of the second pass |
+| `detailer` | the workflow's | `{steps, denoise, cfg}` of the face, hand and eye passes |
+| `stages` | `false` | Also save the pictures after the first and second passes |
+| `image` | none | img2img: redraw this picture, at its own size |
+| `denoise` | `0.55` (`0.9` with `mask`) | How much of `image` is redrawn |
+| `mask` | none | Inpaint: white is redrawn |
+| `ref` | none | A reference picture (IP-Adapter on SDXL, SnapRef on Anima) |
+| `ref_weight` | `0.6` on SDXL, `1.0` on Anima | How strongly `ref` applies |
+| `ref_end_at` | `0.6` on SDXL, `1.0` on Anima | Where in the sampling `ref` stops |
+| `ref_model`, `ref_weight_type`, `ref_embeds_scaling`, `ref_mask`, `ref_hires` | `plus`, `linear`, `V only`, none, `false` | SDXL only: IP-Adapter model (`plus` or `noob`), its settings, where it applies (white), and whether the second pass takes it too |
+| `refs` | none | Anima only: up to three references, `[{image, weight}]` (weight 1.0) |
+| `ref_mode` | `cs` | Anima only: `cs` (character and style), `char` or `style` |
+| `ref_fidelity` | `1.0` | Anima only: how closely the result follows the references |
+| `artists` | none | Anima only: `"@a, @b"` or `"1::@a, 2::@b"` |
+| `control` | none | Underlays, `[{image, type, strength, start_at, end_at}]`; see [Underlays](#underlays) for what each family takes and the defaults |
+| `loras` | none | `[{model, strength, strength_clip}]`; `strength` defaults to 0.8, `strength_clip` to `strength` |
+| `upscale` | none | Enlarge the finished picture by this factor with the upscale model |
+| `rembg` | `false` | Remove the background (a transparent PNG) |
+| `images`, `megapixels` | none, `4` | `ph3_edit` only: more pictures for the instruction, and the size of the edit |
+
+### Presets and painting styles
+
+`<prompts>/_style.toml` holds the text every character shares: a table `style = {positive, negative}` and any other tables, such as `[uniform] female = {positive = "…"}`.
+
+`<prompts>/<who>.toml` holds one `[[preset]]` per adopted picture. `artgen gen --preset <who>/<name>` runs it. Besides the job keys, a preset takes:
+
+| Key | What it does |
+| --- | --- |
+| `name` | The name after `<who>/` |
+| `positive` | The character's own part of the prompt. The prompt is `style`, then the tables of `uses`, then `positive` |
+| `uses` | Tables of `_style.toml` to join, by dotted path (`"uniform.female"`) |
+| `replace` | `[[old, new], …]`: text to replace in the joined prompt |
+| `seeds` | One job per seed (default `[0]`) |
+| `note`, `adopted` | Notes for people; artgen does not read them |
+
+Paths in a preset (`ref`, `refs`, `image`, `mask`, `images`, `control`) are relative to `artgen.toml`. The output folder is tagged `<who>_<name>`.
+
+`<prompts>/styles/<name>.toml` is a painting style, chosen with `style` in `[gen]`, a preset or a job, or `--style`. It takes `positive` and `negative`, which go in front of the job's own text, and `loras`, which are added to the job's.
+
+### compose.json
+
+| Key | Default | What it sets |
+| --- | --- | --- |
+| `background` | required | A job, or `{"file": "<picture>"}` |
+| `character` | required | A job (cut out with `rembg`), or `{"file": "<picture>"}` (cut out when it is not transparent) |
+| `place` | `{x: 0.5, y: 1.0, scale: 0.8}` | Where the character's bottom centre goes, as fractions of the background, and its height as a fraction of the background's |
+| `blend` | `{denoise: 0.3}` | Job keys for the redraw over the composite; `false` skips it. It needs `prompt` when the character is a file |
+| `seed` | none | A seed for every stage |
+| `tag` | none | Added to the output folder's name |
+
+### Other files
+
+- Shots, for `artgen underlay`: [docs/shots.md](docs/shots.md)
+- Poses: [docs/poses.md](docs/poses.md)
+- Character sheets, for `artgen sheet`: [docs/sheets.md](docs/sheets.md)
+- Workflows of your own: [docs/workflows.md](docs/workflows.md)

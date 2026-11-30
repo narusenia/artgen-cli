@@ -17,6 +17,7 @@ artgen でできることを機能ごとに、使うコマンドとジョブの�
 - [モデルの系統とライセンス](#モデルの系統とライセンス)
 - [テンプレート](#テンプレート)
 - [費用を抑える](#費用を抑える)
+- [設定の一覧](#設定の一覧)
 
 ## モデルの系統ごとのワークフロー
 
@@ -216,3 +217,132 @@ artgen は、Modal の App を起動する前に、その実行で使うワー�
 - ジョブは 1 つのファイルにまとめて渡す。1 回の実行で起動する Modal のセッションは 1 つで、ジョブごとにコンテナを起動しない。
 - まず T4 を使う。ここに試し描きを載せたワークフローは、全部 T4 で動いた。L4 は T4 でメモリが足りないときだけ使う。
 - バックグラウンドで始めた生成は、`artgen wait` か TUI の Runs タブで確かめる。残った App は `artgen stop` で止める。
+
+## 設定の一覧
+
+artgen が読むファイルと、それぞれに書けるキーの一覧。存在しないキーはエラーになるので、キーを書き間違えたときは、無視されずにその場で止まる。
+
+### artgen.toml
+
+artgen は、今いるディレクトリとその親から `artgen.toml` を探す。中に書くパスは、このファイルからの相対パス。どのキーも省略できる。
+
+| キー | 既定 | 決めるもの |
+| --- | --- | --- |
+| `out` | `"out"` | 生成した画像のフォルダ |
+| `prompts` | `"prompts"` | プリセット（`_style.toml`、`<who>.toml`）と画風（`styles/<name>.toml`）のフォルダ |
+| `poses` | なし | 追加のポーズ棚。同梱のものより先に探す |
+| `workflows` | なし | 追加のワークフロー（ComfyUI の API 形式）。同梱のものより先に探す |
+
+`[comfy]`: ComfyUI をどこで動かすか。
+
+| キー | 既定 | 決めるもの |
+| --- | --- | --- |
+| `backend` | `"modal"` | `"modal"`（Modal の GPU）か `"local"`（すでに動いている ComfyUI） |
+| `url` | `"http://127.0.0.1:8188"` | 手元の ComfyUI |
+
+`[modal]`: GPU と、それを動かしておく時間。
+
+| キー | 既定 | 決めるもの |
+| --- | --- | --- |
+| `gpu` | `"T4"` | `--gpu` を指定しないときの GPU |
+| `gpus` | `["T4", "L4"]` | `--gpu` やプリセットの `gpu` で使ってよい GPU。Modal にあるのは T4、L4、A10G、L40S、A100、H100 |
+| `max_apps` | `1` | Modal のアカウントで同時に動かしてよい artgen の App の数。ほかのマシンや作品から起動した App も数える |
+| `timeout` | `900` | ComfyUI のコンテナを動かせる秒数 |
+| `scaledown` | `30` | 何もしていないコンテナを残しておく秒数 |
+
+`[gen]`: 全部のジョブの既定値。コマンドラインのオプションとジョブのキーが優先される。
+
+| キー | 既定 |
+| --- | --- |
+| `workflow` | `"sdxl_txt2img"` |
+| `width`、`height` | `832`、`1216` |
+| `n` | `2`（ジョブ 1 本で描く枚数） |
+| `seed` | `0` |
+| `prompt`、`negative` | `""` |
+| `style` | `""`（画風なし） |
+| `tag` | `""`（出力フォルダの名前に付く） |
+
+`[[model]]`: 同梱のモデル一覧（[src/artgen/models.toml](src/artgen/models.toml)）のモデルをキーで差し替えるか、新しく足す。モデルごとに書く。
+
+| キー | 必須 | 決めるもの |
+| --- | --- | --- |
+| `key` | 必須 | ワークフロー（`"$<key>"`）とジョブ（`model`、`loras`）で使う名前 |
+| `folder` | 必須 | ComfyUI のモデルのフォルダ。`checkpoints`、`diffusion_models`、`loras`、`controlnet`、`model_patches` など |
+| `file` | 必須 | リポジトリの中のパス。`name` が無ければ、ComfyUI にもこの名前で見える |
+| `repo` か `url` | どちらか 1 つ | Hugging Face のリポジトリか、https の直接のリンク |
+| `rev` | 任意 | `repo` から取るコミット。重みが知らないうちに変わらないよう、書いておく |
+| `sha256` | `url` のとき必須 | ダウンロードしたファイルのハッシュ |
+| `name` | 任意 | ComfyUI に見せる名前。`file` と違うときに書く |
+| `arch` | 主モデルに書く | checkpoint や UNET の系統。`sdxl`、`anima`、`krea2` |
+| `license` | 任意 | 重みのライセンス。非商用と書いてあると、そのモデルを使う実行で注意が表示される |
+| `trigger` | 任意 | LoRA に要る言葉。その LoRA を使うジョブのプロンプトに足す |
+| `scale` | 任意 | 拡大用のモデルの倍率（同梱のものは 4） |
+| `strip` | 任意 | 学習用のチェックポイントの重みの名前から外す接頭辞。ファイルは `.safetensors` で保存する |
+
+### ジョブ
+
+ジョブは、ジョブのファイル（`--jobs` で渡す JSON の配列）の 1 項目、プリセット、`artgen gen` のオプションのどれか。ジョブのファイルの項目には `preset = "<who>/<name>"` も書ける。そのときは、項目に書いたキーがプリセットのキーより優先される。
+
+| キー | 既定 | すること |
+| --- | --- | --- |
+| `workflow`、`prompt`、`negative`、`width`、`height`、`n`、`seed`、`tag`、`style` | `[gen]` の値 | `[gen]` と同じ |
+| `gpu` | `[modal] gpu` | このジョブに要る GPU。1 回の実行のジョブは、全部同じ GPU にする |
+| `model` | ワークフローのもの | 別の checkpoint や UNET。`[[model]]` のキーで、同じ folder・同じ系統のものを選ぶ |
+| `steps` | ワークフローのもの | 1 回目の描画の steps |
+| `cfg`、`sampler`、`scheduler` | ワークフローのもの | 全部の描画に効く |
+| `hires` | ワークフローのもの | 2 回目の描画の `{steps, denoise, cfg}` |
+| `detailer` | ワークフローのもの | 顔・手・目の描き直しの `{steps, denoise, cfg}` |
+| `stages` | `false` | 1 回目と 2 回目の描画のあとの画像も保存する |
+| `image` | なし | img2img。この画像を、その画像の大きさのまま描き直す |
+| `denoise` | `0.55`（`mask` があれば `0.9`） | `image` をどれだけ描き直すか |
+| `mask` | なし | inpaint。白いところを描き直す |
+| `ref` | なし | 参照画像（SDXL では IP-Adapter、Anima では SnapRef） |
+| `ref_weight` | SDXL は `0.6`、Anima は `1.0` | `ref` の効きの強さ |
+| `ref_end_at` | SDXL は `0.6`、Anima は `1.0` | サンプリングのどこで `ref` を止めるか |
+| `ref_model`、`ref_weight_type`、`ref_embeds_scaling`、`ref_mask`、`ref_hires` | `plus`、`linear`、`V only`、なし、`false` | SDXL だけ。IP-Adapter のモデル（`plus` か `noob`）、その設定、効かせる範囲（白いところ）、2 回目の描画にも効かせるか |
+| `refs` | なし | Anima だけ。参照画像を 3 枚まで、`[{image, weight}]`（weight の既定は 1.0） |
+| `ref_mode` | `cs` | Anima だけ。`cs`（キャラクターと画風）、`char`、`style` |
+| `ref_fidelity` | `1.0` | Anima だけ。結果をどれだけ参照画像に近づけるか |
+| `artists` | なし | Anima だけ。`"@a, @b"` か `"1::@a, 2::@b"` |
+| `control` | なし | 下絵。`[{image, type, strength, start_at, end_at}]`。系統ごとに使えるものと既定値は[下絵](#下絵)を見る |
+| `loras` | なし | `[{model, strength, strength_clip}]`。`strength` の既定は 0.8、`strength_clip` の既定は `strength` と同じ |
+| `upscale` | なし | 仕上がった画像を、拡大用のモデルでこの倍率に拡大する |
+| `rembg` | `false` | 背景を消す（背景が透明な PNG になる） |
+| `images`、`megapixels` | なし、`4` | `ph3_edit` だけ。指示で使う追加の画像と、編集する大きさ |
+
+### プリセットと画風
+
+`<prompts>/_style.toml` には、全部のキャラクターで共通の言葉を書く。`style = {positive, negative}` の表と、`[uniform] female = {positive = "…"}` のような好きな表を置ける。
+
+`<prompts>/<who>.toml` には、採用した画像ごとに `[[preset]]` を 1 つ書く。`artgen gen --preset <who>/<name>` で実行する。ジョブのキーのほかに、次のキーが書ける。
+
+| キー | すること |
+| --- | --- |
+| `name` | `<who>/` の後ろに付ける名前 |
+| `positive` | プロンプトのうち、そのキャラクターの部分。プロンプトは `style`、`uses` の表、`positive` の順につなぐ |
+| `uses` | つなぐ `_style.toml` の表。`"uniform.female"` のように、ドットでたどって書く |
+| `replace` | `[[old, new], …]`。つないだプロンプトの中で置き換える言葉 |
+| `seeds` | seed ごとにジョブを 1 本作る（既定は `[0]`） |
+| `note`、`adopted` | 人が読むためのメモ。artgen は読まない |
+
+プリセットの中のパス（`ref`、`refs`、`image`、`mask`、`images`、`control`）は、`artgen.toml` からの相対パス。出力フォルダには `<who>_<name>` のタグが付く。
+
+`<prompts>/styles/<name>.toml` は画風。`[gen]`、プリセット、ジョブの `style` か、`--style` で選ぶ。`positive` と `negative` はジョブの言葉の前に付き、`loras` はジョブの LoRA に足される。
+
+### compose.json
+
+| キー | 既定 | 決めるもの |
+| --- | --- | --- |
+| `background` | 必須 | ジョブか、`{"file": "<画像>"}` |
+| `character` | 必須 | ジョブ（`rembg` で切り抜く）か、`{"file": "<画像>"}`（背景が透明でなければ切り抜く） |
+| `place` | `{x: 0.5, y: 1.0, scale: 0.8}` | キャラクターの下端の中央を置く位置（背景に対する割合）と、背景の高さに対するキャラクターの高さの割合 |
+| `blend` | `{denoise: 0.3}` | 重ねた画像を描き直すジョブのキー。`false` で描き直さない。キャラクターを画像で渡したときは `prompt` が要る |
+| `seed` | なし | 全部の段に使う seed |
+| `tag` | なし | 出力フォルダの名前に付く |
+
+### そのほかのファイル
+
+- ショット（`artgen underlay` 用）: [docs/shots.md](docs/shots.md)
+- ポーズ: [docs/poses.md](docs/poses.md)
+- 設定画のシート（`artgen sheet` 用）: [docs/sheets.md](docs/sheets.md)
+- 自作のワークフロー: [docs/workflows.md](docs/workflows.md)
