@@ -29,6 +29,15 @@ def plan(project: Project, base: dict, job: dict, jobs_file: Path | None = None)
     return todo
 
 
+def folder(out: Path, name: str) -> Path:
+    """A new output folder; jobs finishing in the same second get -2, -3, ... instead of overwriting."""
+    dest, i = out / name, 1
+    while dest.exists():
+        i += 1
+        dest = out / f"{name}-{i}"
+    return dest
+
+
 def save(dest: Path, seed: int, images: list[tuple[str, bytes]], wf: dict) -> None:
     dest.mkdir(parents=True, exist_ok=True)
     finals = 0
@@ -57,7 +66,7 @@ def run(project: Project, todo: list[dict], gpu: str, out: Path | None = None, b
         for j, wf, inputs in built:
             t = time.time()
             images = call(wf, inputs)
-            dest = out / (datetime.now().strftime("%Y%m%d-%H%M%S") + (f"_{j['tag']}" if j["tag"] else ""))
+            dest = folder(out, datetime.now().strftime("%Y%m%d-%H%M%S") + (f"_{j['tag']}" if j["tag"] else ""))
             save(dest, j["seed"], images, wf)
             record(dest)
             print(f"{len(images)} images in {time.time() - t:.0f}s on {gpu if backend == 'modal' else project.comfy['url']} -> {dest}")

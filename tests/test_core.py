@@ -70,6 +70,13 @@ class CoreTest(unittest.TestCase):
         self.assertEqual(job["negative"], "3d, lowres, bad hands")
         self.assertEqual(job["loras"], [{"model": "cel", "strength": 0.6}])
 
+    def test_same_second_folders_do_not_overwrite(self):
+        out = self.p.root / "o"
+        (out / "x").mkdir(parents=True)
+        (out / "x-2").mkdir()
+        self.assertEqual(gen.folder(out, "x"), out / "x-3")
+        self.assertEqual(gen.folder(out, "y"), out / "y")
+
     def test_prompt_required(self):
         with self.assertRaises(SystemExit):
             gen.plan(self.p, self.p.gen, {})
