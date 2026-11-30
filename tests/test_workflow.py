@@ -162,6 +162,15 @@ class WorkflowTest(unittest.TestCase):
             with self.assertRaises(SystemExit):
                 workflow.build(BASE | bad)
 
+    def test_variants_wire_their_split_loaders(self):
+        wf, _ = workflow.build(BASE | {"workflow": "anima_hires_detailer", "hires": {"denoise": 0.4}})
+        self.assertEqual((wf["17"]["inputs"]["clip"], wf["17"]["inputs"]["vae"], wf["13"]["inputs"]["denoise"]), (["1", 0], ["2", 0], 0.4))
+        self.assertNotIn(["4", 1], [v for n in wf.values() for v in n["inputs"].values()])
+        wf, _ = workflow.build(BASE | {"workflow": "krea2_hires", "stages": True})
+        self.assertEqual((wf["11"]["inputs"]["scale_by"], wf["12"]["inputs"]["vae"], wf["31"]["inputs"]["images"]), (0.375, ["2", 0], ["14", 0]))
+        wf, _ = workflow.build(BASE | {"workflow": "anima_turbo_t2i", "ref": str(self.d / "src.png")})
+        self.assertEqual((wf["4"]["inputs"]["unet_name"], wf["3"]["inputs"]["cfg"], wf["23"]["class_type"]), ("$anima_turbo", 1.0, "SnapRef"))
+
     def test_catalog_rejects_url_without_sha256(self):
         with self.assertRaises(SystemExit):
             models.catalog([{"key": "x", "folder": "loras", "url": "https://e.x/a", "file": "a"}])

@@ -101,7 +101,10 @@ Modal では、実行ごとにワークフローが使うモデルだけを、`a
 | --- | --- | --- |
 | `sdxl_txt2img`、`sdxl_hires_detailer`、`sdxl_hires_eyes` | NoobAI-XL（SDXL） | 1 回描く。2 回描いて顔と手を描き直す。さらにモデルで拡大して目も描き直す |
 | `anima_t2i` | Anima base v1.0 | 30 steps、cfg 4。SnapRef（`ref`）と `artists` が使える |
+| `anima_turbo_t2i` | Anima Turbo v1.1 | 10 steps、cfg 1。構図を安く探し、選んだものを base で描き直す |
+| `anima_hires_detailer` | Anima base v1.0 | 2 回描き、顔と手を描き直す |
 | `krea2_t2i`、`krea2_gguf_t2i` | Krea 2 Turbo（12B） | 8 steps、cfg 1、negative は効かない。fp8 か GGUF Q5_1。T4 で試し、足りなければ L4 |
+| `krea2_hires` | Krea 2 Turbo | モデルで 1.5 倍に拡大し、軽く描き直す（denoise 0.35）。背景を描き込む用 |
 | `ph3_edit` | P-H3-Image | 指示で直す（`artgen edit`） |
 | `post` | — | `image` に `upscale` と `rembg` だけをかける |
 

@@ -101,7 +101,10 @@ Bundled workflows:
 | --- | --- | --- |
 | `sdxl_txt2img`, `sdxl_hires_detailer`, `sdxl_hires_eyes` | NoobAI-XL (SDXL) | One pass; two passes and face and hand passes; plus a model upscale and an eye pass |
 | `anima_t2i` | Anima base v1.0 | 30 steps, cfg 4; SnapRef (`ref`) and `artists` |
+| `anima_turbo_t2i` | Anima Turbo v1.1 | 10 steps, cfg 1: search compositions cheaply, then redraw the chosen one on base |
+| `anima_hires_detailer` | Anima base v1.0 | Two passes, then face and hand passes |
 | `krea2_t2i`, `krea2_gguf_t2i` | Krea 2 Turbo (12B) | 8 steps, cfg 1, no negative; fp8 or GGUF Q5_1. Try T4, then L4 |
+| `krea2_hires` | Krea 2 Turbo | Model upscale to 1.5x, then a light second pass (denoise 0.35): detailed backgrounds |
 | `ph3_edit` | P-H3-Image | Edit by instruction (`artgen edit`) |
 | `post` | — | Only `upscale` and `rembg` on `image` |
 

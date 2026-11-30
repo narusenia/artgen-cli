@@ -131,6 +131,16 @@ file = "split_files/diffusion_models/anima-base-v1.0.safetensors"
 arch = "anima"
 license = "CircleStone Labs Non-Commercial License (outputs may be used commercially)"
 
+# Anima Turbo v1.1: 8 to 12 steps at cfg 1 (workflow anima_turbo_t2i), for searching compositions before a base run.
+[[model]]
+key = "anima_turbo"
+folder = "diffusion_models"
+repo = "circlestone-labs/Anima"
+rev = "6e0b2da2112573380abfb6a1435a60a994b254f2"
+file = "split_files/diffusion_models/anima-turbo-v1.1.safetensors"
+arch = "anima"
+license = "CircleStone Labs Non-Commercial License (outputs may be used commercially)"
+
 [[model]]
 key = "anima_text_encoder"
 folder = "text_encoders"
