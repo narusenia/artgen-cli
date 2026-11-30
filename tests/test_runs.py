@@ -47,6 +47,19 @@ class WindowsTest(unittest.TestCase):
         self.assertEqual(start.call_count, 2)
         run.assert_not_called()
 
+    def test_stop_all_confirms_without_a_prompt_and_keeps_going_after_a_failure(self):
+        import subprocess
+        from unittest import mock
+
+        apps = [{"app_id": "ap-1"}, {"app_id": "ap-2"}]
+        results = [subprocess.CompletedProcess([], 1, "", "boom"), subprocess.CompletedProcess([], 0, "", "")]
+        with mock.patch.object(runs, "modal_apps", return_value=apps), \
+                mock.patch.object(runs.subprocess, "run", side_effect=results) as run:
+            self.assertEqual(runs.stop_all(), (["ap-2"], ["ap-1: boom"]))
+        for call in run.call_args_list:
+            self.assertIn("--yes", call.args[0])
+            self.assertIs(call.kwargs["stdin"], subprocess.DEVNULL)
+
 
 if __name__ == "__main__":
     unittest.main()

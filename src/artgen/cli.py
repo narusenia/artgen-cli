@@ -104,8 +104,11 @@ def cmd_wait(a: argparse.Namespace) -> None:
 def cmd_stop(_: argparse.Namespace) -> None:
     from artgen import runs
 
-    for i in runs.stop_all():
+    stopped, errors = runs.stop_all()
+    for i in stopped:
         print("stopped", i)
+    if errors:
+        raise SystemExit("could not stop:\n" + "\n".join(errors))
 
 
 def cmd_skill(a: argparse.Namespace) -> None:

@@ -26,11 +26,23 @@ def guard(max_apps: int) -> None:
         raise SystemExit(f"{len(live)} artgen app(s) already up ({ids}); wait for them (artgen wait) or stop them (artgen stop)")
 
 
-def stop_all() -> list[str]:
-    ids = [a["app_id"] for a in modal_apps()]
-    for i in ids:
-        subprocess.run([sys.executable, "-m", "modal", "app", "stop", i], check=True)
-    return ids
+def stop_all() -> tuple[list[str], list[str]]:
+    """Stops every artgen app; returns the stopped ids and one error line per app that did not stop."""
+    stopped, errors = [], []
+    for i in [a["app_id"] for a in modal_apps()]:
+        # --yes: modal asks for confirmation otherwise; no stdin and captured output, so it never waits or draws over the TUI
+        try:
+            r = subprocess.run([sys.executable, "-m", "modal", "app", "stop", "--yes", i], stdin=subprocess.DEVNULL,
+                               capture_output=True, text=True, timeout=60)
+        except subprocess.TimeoutExpired:
+            errors.append(f"{i}: modal app stop timed out")
+            continue
+        if r.returncode:
+            last = (r.stderr or r.stdout).strip().splitlines()
+            errors.append(f"{i}: {last[-1] if last else f'exit {r.returncode}'}")
+        else:
+            stopped.append(i)
+    return stopped, errors
 
 
 def _alive_windows(pid: int) -> bool:

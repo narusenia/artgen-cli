@@ -261,8 +261,12 @@ def run(out: Path, show, workflow_dirs: list[Path] = ()) -> None:
             self.run_worker(self._stop, thread=True, group="modal-stop")
 
         def _stop(self) -> None:
-            stopped = runs.stop_all()
-            self.call_from_thread(self.notify, f"stopped {len(stopped)} app(s)")
+            try:
+                stopped, errors = runs.stop_all()
+            except Exception as e:  # modal app list failed: say so instead of crashing the screen
+                stopped, errors = [], [str(e)]
+            self.call_from_thread(self.notify, f"stopped {len(stopped)} app(s)" + "".join(f"\n{e}" for e in errors),
+                                  severity="error" if errors else "information")
             self.call_from_thread(self._runs)
 
     Artgen().run()
