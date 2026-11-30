@@ -36,6 +36,13 @@ def cmd_edit(a: argparse.Namespace) -> None:
     gen.run(p, [job], a.gpu or p.modal["gpu"], a.out, a.backend)
 
 
+def cmd_compose(a: argparse.Namespace) -> None:
+    from artgen import compose
+
+    p = project.load()
+    compose.run(p, json.loads(a.spec.read_text(encoding="utf-8")), a.gpu or p.modal["gpu"], a.out, a.backend, a.dry_run)
+
+
 def cmd_underlay(a: argparse.Namespace) -> None:
     from artgen import underlay  # bpy is slow to import
 
@@ -155,6 +162,14 @@ def parser() -> argparse.ArgumentParser:
     e.add_argument("--out", type=Path)
     e.add_argument("--dry-run", action="store_true")
     e.set_defaults(func=cmd_edit)
+
+    c = sub.add_parser("compose", help="background and character from different models, put together and redrawn as one picture")
+    c.add_argument("spec", type=Path, help="compose.json (see examples/compose.json)")
+    c.add_argument("--gpu", choices=project.MODAL_GPUS)
+    c.add_argument("--backend", choices=project.BACKENDS)
+    c.add_argument("--out", type=Path)
+    c.add_argument("--dry-run", action="store_true", help="print the stages and stop")
+    c.set_defaults(func=cmd_compose)
 
     u = sub.add_parser("underlay", help="render depth and OpenPose underlays from a shot JSON (local CPU)")
     u.add_argument("shot", type=Path)

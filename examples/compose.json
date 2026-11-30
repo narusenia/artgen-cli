@@ -1,0 +1,7 @@
+{
+  "background": {"workflow": "krea2_hires", "prompt": "A mountain shrine in autumn, stone steps lined with red maple trees, morning mist, detailed background art, no people.", "width": 1216, "height": 832, "n": 2},
+  "character": {"workflow": "anima_t2i", "prompt": "masterpiece, best quality, score_7, safe, 1girl, solo, standing, full body, simple background", "n": 2},
+  "place": {"x": 0.5, "y": 0.95, "scale": 0.75},
+  "blend": {"denoise": 0.3},
+  "tag": "shrine"
+}
