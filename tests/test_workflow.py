@@ -61,7 +61,7 @@ class WorkflowTest(unittest.TestCase):
         self.assertEqual(wf["91"]["inputs"]["model"], ["90", 0])
         self.assertEqual(wf["23"]["inputs"]["model"], ["91", 0])  # IP-Adapter sits on top of the LoRAs
         self.assertEqual(wf[workflow.POS]["inputs"]["clip"], ["91", 1])
-        self.assertEqual(wf[workflow.STAGE1_DECODE]["inputs"]["vae"], [workflow.CKPT, 2])
+        self.assertEqual(wf[workflow.STAGE1_DECODE]["inputs"]["vae"], ["4", 2])
         self.assertEqual(sorted(m["key"] for m in models.resolve(wf, cat))[:3], ["checkpoint", "clip_vision", "detector_face"])
 
     def test_hires_eyes_upscales_with_the_model_and_ends_with_the_eye_pass(self):
@@ -75,9 +75,15 @@ class WorkflowTest(unittest.TestCase):
         cat = models.catalog([{"key": "checkpoint", "folder": "checkpoints", "repo": "me/other", "file": "other.safetensors"}])
         wf, _ = workflow.build(BASE, cat)
         used = models.resolve(wf, cat)
-        self.assertEqual(wf[workflow.CKPT]["inputs"]["ckpt_name"], "other.safetensors")
+        self.assertEqual(wf["4"]["inputs"]["ckpt_name"], "other.safetensors")
         self.assertEqual(wf["15"]["inputs"]["model_name"], "bbox/face_yolov8m.pt")
         self.assertEqual(sorted(m["key"] for m in used), ["checkpoint", "detector_face", "detector_hand"])
+
+    def test_loaders_found_by_class_in_a_split_workflow(self):
+        wf = {"4": {"class_type": "UNETLoader", "inputs": {}}, "11": {"class_type": "CLIPLoader", "inputs": {}},
+              "12": {"class_type": "VAELoader", "inputs": {}}}
+        self.assertEqual(workflow.loaders(wf), {"main": "4", "model": ["4", 0], "clip": ["11", 0], "vae": ["12", 0]})
+        self.assertEqual(workflow.loaders({"9": {"class_type": "SaveImage", "inputs": {}}}), {})
 
     def test_catalog_rejects_url_without_sha256(self):
         with self.assertRaises(SystemExit):

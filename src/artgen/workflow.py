@@ -7,9 +7,13 @@ from pathlib import Path
 from artgen import models
 
 
-# Node ids shared by the bundled workflows.
-CKPT, LATENT, POS, NEG, SAMPLER, HIRES_SAMPLER = "4", "5", "6", "7", "3", "13"
+# Node ids shared by the bundled workflows (see docs/workflows.md); loaders are found by class instead.
+LATENT, POS, NEG, SAMPLER, HIRES_SAMPLER = "5", "6", "7", "3", "13"
 STAGE1_DECODE, STAGE2_DECODE = "10", "14"
+# Main model loaders: the volume folder its weights live in, and the input that names them.
+LOADERS = {"CheckpointLoaderSimple": ("checkpoints", "ckpt_name"), "UNETLoader": ("diffusion_models", "unet_name"),
+           "UnetLoaderGGUF": ("unet", "unet_name")}
+CLIP_LOADERS = ("CLIPLoader", "DualCLIPLoader", "CLIPLoaderGGUF", "DualCLIPLoaderGGUF")
 
 
 def names() -> list[str]:
@@ -20,6 +24,17 @@ def _load(inputs: dict[str, bytes], path: str) -> str:
     p = Path(path)
     inputs[p.name] = p.read_bytes()
     return p.name
+
+
+def loaders(wf: dict) -> dict:
+    """Where the model, text encoder and VAE come from: one checkpoint, or separate UNET, CLIP and VAE loaders."""
+    main = next((k for k, n in wf.items() if n["class_type"] in LOADERS), None)
+    if main is None:
+        return {}
+    if wf[main]["class_type"] == "CheckpointLoaderSimple":
+        return {"main": main, "model": [main, 0], "clip": [main, 1], "vae": [main, 2]}
+    first = lambda *classes: next(([k, 0] for k, n in wf.items() if n["class_type"] in classes), None)
+    return {"main": main, "model": [main, 0], "clip": first(*CLIP_LOADERS), "vae": first("VAELoader")}
 
 
 def _final(wf: dict) -> dict:
@@ -68,6 +83,7 @@ def build(job: dict, cat: dict[str, dict] | None = None) -> tuple[dict, dict[str
         _post(wf, job, scale)
         return wf, inputs
 
+    L = loaders(wf)
     loras = job.get("loras", [])
     for lo in loras:
         if lo["model"] not in cat:
@@ -88,7 +104,7 @@ def build(job: dict, cat: dict[str, dict] | None = None) -> tuple[dict, dict[str
 
     if job.get("image"):  # the picture is redrawn at the image's own size; width and height are ignored
         wf["40"] = {"class_type": "LoadImage", "inputs": {"image": _load(inputs, job["image"])}}
-        wf["41"] = {"class_type": "VAEEncode", "inputs": {"pixels": ["40", 0], "vae": [CKPT, 2]}}
+        wf["41"] = {"class_type": "VAEEncode", "inputs": {"pixels": ["40", 0], "vae": L["vae"]}}
         latent = ["41", 0]
         if job.get("mask"):
             wf["43"] = {"class_type": "LoadImageMask", "inputs": {"image": _load(inputs, job["mask"]), "channel": "red"}}
@@ -106,7 +122,7 @@ def build(job: dict, cat: dict[str, dict] | None = None) -> tuple[dict, dict[str
         wf["21"] = {"class_type": "IPAdapterModelLoader", "inputs": {"ipadapter_file": f"$ipadapter_{job.get('ref_model', 'plus')}"}}
         wf["22"] = {"class_type": "CLIPVisionLoader", "inputs": {"clip_name": "$clip_vision"}}
         wf["23"] = {"class_type": "IPAdapterAdvanced", "inputs": {
-            "model": [CKPT, 0], "ipadapter": ["21", 0], "image": ["20", 0], "clip_vision": ["22", 0],
+            "model": wf[SAMPLER]["inputs"]["model"], "ipadapter": ["21", 0], "image": ["20", 0], "clip_vision": ["22", 0],
             "weight": job.get("ref_weight", 0.6), "weight_type": job.get("ref_weight_type", "linear"), "combine_embeds": "concat",
             "start_at": 0.0, "end_at": job.get("ref_end_at", 0.6), "embeds_scaling": job.get("ref_embeds_scaling", "V only")}}
         if job.get("ref_mask"):  # white is where the reference applies
@@ -122,24 +138,27 @@ def build(job: dict, cat: dict[str, dict] | None = None) -> tuple[dict, dict[str
         wf[img] = {"class_type": "LoadImage", "inputs": {"image": _load(inputs, c["image"])}}
         wf[loader] = {"class_type": "ControlNetLoader", "inputs": {"control_net_name": f"$controlnet_{c.get('type', 'depth')}"}}
         wf[apply] = {"class_type": "ControlNetApplyAdvanced", "inputs": {
-            "positive": pos, "negative": neg, "control_net": [loader, 0], "image": [img, 0], "vae": [CKPT, 2],
+            "positive": pos, "negative": neg, "control_net": [loader, 0], "image": [img, 0], "vae": L["vae"],
             "strength": c.get("strength", 0.7), "start_percent": c.get("start_at", 0.0), "end_percent": c.get("end_at", 0.8)}}
         pos, neg = [apply, 0], [apply, 1]
     for node in wf.values():
         if node["class_type"] in ("KSampler", "FaceDetailer"):
             node["inputs"].update(positive=pos, negative=neg)
 
-    if loras:  # chain the LoRAs after the checkpoint and move everything that read the checkpoint onto the last one
+    if loras:  # chain the LoRAs after the loaders and move everything that read them onto the last one
+        last = str(90 + len(loras) - 1)
         for node in wf.values():
             for k, v in node["inputs"].items():
-                if v in ([CKPT, 0], [CKPT, 1]):
-                    node["inputs"][k] = [str(90 + len(loras) - 1), v[1]]
-        prev = CKPT
+                if v == L["model"]:
+                    node["inputs"][k] = [last, 0]
+                elif v == L["clip"]:
+                    node["inputs"][k] = [last, 1]
+        model, clip = L["model"], L["clip"]
         for i, lo in enumerate(loras):
             s = lo.get("strength", 0.8)
-            wf[str(90 + i)] = {"class_type": "LoraLoader", "inputs": {"model": [prev, 0], "clip": [prev, 1],
+            wf[str(90 + i)] = {"class_type": "LoraLoader", "inputs": {"model": model, "clip": clip,
                                "lora_name": f"${lo['model']}", "strength_model": s, "strength_clip": lo.get("strength_clip", s)}}
-            prev = str(90 + i)
+            model, clip = [str(90 + i), 0], [str(90 + i), 1]
 
     if job.get("stages") and STAGE2_DECODE in wf:  # keep both passes to see where a picture went wrong
         wf["30"] = {"class_type": "SaveImage", "inputs": {"filename_prefix": "stage1", "images": [STAGE1_DECODE, 0]}}
