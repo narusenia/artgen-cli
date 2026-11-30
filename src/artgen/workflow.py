@@ -49,6 +49,9 @@ def build(job: dict, cat: dict[str, dict] | None = None) -> tuple[dict, dict[str
     ref_hires=true adds it to the second pass too; running it to the end, or into the second pass,
     left the reference's ground colour and flat shading in, like an unfinished drawing.
 
+    Sampling: steps (first pass), cfg, sampler and scheduler (every pass), hires and detailer ({steps, denoise, cfg}
+    for the second pass and the face/hand/eye passes; they win over cfg).
+
     Other job keys: image (img2img at denoise), mask (inpaint inside image; white is repainted),
     model (a [[model]] key that replaces the workflow's checkpoint or UNET), control (underlays through ControlNet), loras ([{model, strength}], models declared with folder "loras"),
     upscale (factor) and rembg (transparent background).
@@ -105,9 +108,19 @@ def build(job: dict, cat: dict[str, dict] | None = None) -> tuple[dict, dict[str
         i = node["inputs"]
         if "seed" in i:  # one seed for both passes and the detailer
             i["seed"] = job["seed"]
-        for key, jk in (("cfg", "cfg"), ("sampler_name", "sampler")):
+        for key, jk in (("cfg", "cfg"), ("sampler_name", "sampler"), ("scheduler", "scheduler")):
             if key in i and jk in job:
                 i[key] = job[jk]
+    for jk, nodes in (("hires", [HIRES_SAMPLER] if HIRES_SAMPLER in wf else []),
+                      ("detailer", [k for k, n in wf.items() if n["class_type"] == "FaceDetailer"])):
+        if jk not in job:
+            continue
+        if not nodes:
+            raise SystemExit(f"{job['workflow']} has no {jk} pass")
+        if bad := set(job[jk]) - {"steps", "denoise", "cfg"}:
+            raise SystemExit(f"unknown keys in {jk}: {sorted(bad)}")
+        for k in nodes:
+            wf[k]["inputs"].update(job[jk])
 
     if job.get("image"):  # the picture is redrawn at the image's own size; width and height are ignored
         wf["40"] = {"class_type": "LoadImage", "inputs": {"image": _load(inputs, job["image"])}}

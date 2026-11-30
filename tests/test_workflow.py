@@ -93,6 +93,14 @@ class WorkflowTest(unittest.TestCase):
         with self.assertRaises(SystemExit):
             workflow.build(BASE | {"model": "unet"}, cat)
 
+    def test_sampling_keys_reach_their_passes(self):
+        wf, _ = workflow.build(BASE | {"steps": 30, "cfg": 4.0, "scheduler": "karras", "hires": {"denoise": 0.3}, "detailer": {"steps": 12}})
+        self.assertEqual([wf["3"]["inputs"][k] for k in ("steps", "cfg", "scheduler")], [30, 4.0, "karras"])
+        self.assertEqual([wf["13"]["inputs"][k] for k in ("steps", "denoise", "scheduler")], [20, 0.3, "karras"])
+        self.assertEqual([wf["17"]["inputs"][k] for k in ("steps", "denoise")], [12, 0.4])
+        with self.assertRaises(SystemExit):
+            workflow.build(BASE | {"workflow": "sdxl_txt2img", "hires": {"denoise": 0.3}})
+
     def test_catalog_rejects_url_without_sha256(self):
         with self.assertRaises(SystemExit):
             models.catalog([{"key": "x", "folder": "loras", "url": "https://e.x/a", "file": "a"}])
