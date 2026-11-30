@@ -94,6 +94,16 @@ file = "Illustrious-XL-v2.0.safetensors"
 
 On Modal, each run downloads only the models its workflows use, once, to `/models/<folder>/<file>` on the `artgen-models` volume.
 
+Bundled workflows:
+
+| Workflow | Model | Notes |
+| --- | --- | --- |
+| `sdxl_txt2img`, `sdxl_hires_detailer`, `sdxl_hires_eyes` | NoobAI-XL (SDXL) | One pass; two passes and face and hand passes; plus a model upscale and an eye pass |
+| `anima_t2i` | Anima base v1.0 | 30 steps, cfg 4; SnapRef (`ref`) and `artists` |
+| `krea2_t2i`, `krea2_gguf_t2i` | Krea 2 Turbo (12B) | 8 steps, cfg 1, no negative; fp8 or GGUF Q5_1. Try T4, then L4 |
+| `ph3_edit` | P-H3-Image | Edit by instruction (`artgen edit`) |
+| `post` | — | Only `upscale` and `rembg` on `image` |
+
 A main model may carry `arch` (`sdxl`, `anima`, `krea2`): it decides what `ref` does and which keys a job can use, so give it to a checkpoint or UNET of your own. `license` records the weights' license; when it says non-commercial, every run that uses the model prints a note. Anima, SnapRef and other bundled models with such licenses are marked in `models.toml`.
 
 ## Job keys

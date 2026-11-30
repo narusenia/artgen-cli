@@ -94,6 +94,16 @@ file = "Illustrious-XL-v2.0.safetensors"
 
 Modal では、実行ごとにワークフローが使うモデルだけを、`artgen-models` の volume の `/models/<folder>/<file>` に一度だけ取得する。
 
+同梱のワークフロー:
+
+| ワークフロー | モデル | 補足 |
+| --- | --- | --- |
+| `sdxl_txt2img`、`sdxl_hires_detailer`、`sdxl_hires_eyes` | NoobAI-XL（SDXL） | 1 回描く。2 回描いて顔と手を描き直す。さらにモデルで拡大して目も描き直す |
+| `anima_t2i` | Anima base v1.0 | 30 steps、cfg 4。SnapRef（`ref`）と `artists` が使える |
+| `krea2_t2i`、`krea2_gguf_t2i` | Krea 2 Turbo（12B） | 8 steps、cfg 1、negative は効かない。fp8 か GGUF Q5_1。T4 で試し、足りなければ L4 |
+| `ph3_edit` | P-H3-Image | 指示で直す（`artgen edit`） |
+| `post` | — | `image` に `upscale` と `rembg` だけをかける |
+
 主モデルには `arch`（`sdxl`、`anima`、`krea2`）を書ける。`ref` の効き方と、ジョブで使えるキーがこれで決まるので、自前の checkpoint や UNET にも書く。`license` には重みのライセンスを書く。非商用とあれば、そのモデルを使う実行のたびに注意を表示する。Anima や SnapRef など、同梱でこの条件があるモデルは `models.toml` に書いてある。
 
 ## ジョブのキー

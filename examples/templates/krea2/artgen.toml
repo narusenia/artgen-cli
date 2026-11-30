@@ -1,0 +1,13 @@
+# Krea 2 Turbo template: copy these parts into the work's artgen.toml.
+# 12B model: the fp8 files are 12 GB (model) and 5 GB (text encoder). Try T4 first; if it runs out of memory, use L4.
+# Read the Krea 2 Community License before using the weights for paid work.
+
+[modal]
+gpus = ["T4", "L4"]
+
+[gen]
+workflow = "krea2_t2i"     # or krea2_gguf_t2i: the GGUF Q5_1 weights (10 GB)
+width = 1024
+height = 1024
+n = 1
+negative = ""              # Turbo runs at cfg 1 and ignores the negative; say what you want in the prompt instead

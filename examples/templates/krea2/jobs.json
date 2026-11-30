@@ -1,0 +1,4 @@
+[
+  {"workflow": "krea2_t2i", "prompt": "A quiet seaside town at dusk, narrow stone streets lit by paper lanterns, wet cobblestones reflecting warm light, painted in a soft watercolor style.", "tag": "krea2_town"},
+  {"workflow": "krea2_gguf_t2i", "prompt": "An overgrown greenhouse interior in the morning, sunlight through cracked glass panes, ferns and hanging vines, detailed background art for an anime.", "width": 1216, "height": 832, "tag": "krea2_gguf_greenhouse"}
+]

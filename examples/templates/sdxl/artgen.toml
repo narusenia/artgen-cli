@@ -1,0 +1,18 @@
+# SDXL (NoobAI / Illustrious) template: copy these parts into the work's artgen.toml.
+# The bundled checkpoint is NoobAI-XL v1.1; IP-Adapter (ref) and the ControlNets (control) are trained for it.
+
+[gen]
+workflow = "sdxl_hires_detailer"  # or sdxl_txt2img (one pass), sdxl_hires_eyes (model upscale and an eye pass)
+width = 832
+height = 1216
+n = 2
+negative = "lowres, bad anatomy, bad hands, worst quality, low quality, jpeg artifacts, watermark"
+
+# Another SDXL checkpoint next to the bundled one; pick it per job with "model": "illustrious".
+# arch = "sdxl" keeps ref and control working with it.
+[[model]]
+key = "illustrious"
+folder = "checkpoints"
+repo = "OnomaAIResearch/Illustrious-XL-v2.0"
+file = "Illustrious-XL-v2.0.safetensors"
+arch = "sdxl"

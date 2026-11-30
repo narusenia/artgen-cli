@@ -1,0 +1,6 @@
+[
+  {"prompt": "masterpiece, best quality, 1girl, solo, school uniform, standing, classroom", "tag": "sdxl"},
+  {"prompt": "masterpiece, best quality, 1girl, solo, school uniform, standing, classroom", "model": "illustrious", "tag": "sdxl_illustrious"},
+  {"prompt": "masterpiece, best quality, 1girl, solo, kneeling", "ref": "art/refs/mia.png", "ref_weight": 0.6,
+   "hires": {"denoise": 0.4}, "detailer": {"denoise": 0.35}, "scheduler": "karras", "tag": "sdxl_ref"}
+]
