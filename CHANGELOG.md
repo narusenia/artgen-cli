@@ -2,6 +2,12 @@
 
 [日本語](CHANGELOG.ja.md)
 
+## Unreleased
+
+### Added
+
+- `control` on Anima: depth underlays through ControlNet-LLLite (kohya-ss/Anima-LLLite, depth; a non-commercial license), on the first and second passes. It uses the LLLite node of ComfyUI itself, so no custom node is added.
+
 ## 0.3.0 — 2026-11-30
 
 ### Added

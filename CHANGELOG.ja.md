@@ -2,6 +2,12 @@
 
 [English](CHANGELOG.md)
 
+## 未リリース
+
+### 追加
+
+- Anima でも `control` を使えるようにした。深度の下絵を ControlNet-LLLite（kohya-ss/Anima-LLLite の depth、非商用ライセンス）で、1 回目と 2 回目の描画に効かせる。ComfyUI 本体の LLLite ノードを使うので、カスタムノードは増えない。
+
 ## 0.3.0（2026-11-30）
 
 ### 追加

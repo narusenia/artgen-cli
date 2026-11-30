@@ -144,7 +144,7 @@ A job (from `--jobs`, a preset or the command line) takes these keys besides the
 | `artists` | Anima only: mix artists with Anima-Artist-Mixer, `"@a, @b"` or weighted `"1::@a, 2::@b"` |
 | `image`, `denoise` | img2img: redraw `image` at `denoise` (default 0.55) |
 | `mask` | Inpaint inside `image`; white is repainted (`denoise` default 0.9) |
-| `control` | SDXL only. Underlays: `[{image, type = "depth" \| "openpose", strength, start_at, end_at}]` |
+| `control` | Underlays: `[{image, type = "depth" \| "openpose", strength, start_at, end_at}]`. ControlNet on SDXL; on Anima only `depth`, through ControlNet-LLLite (strength 1.0 and end_at 1.0 by default) |
 | `upscale` | Enlarge the result by this factor with the upscaler model |
 | `rembg` | Remove the background (transparent PNG) |
 | `style` | Painting style from `<prompts>/styles/<name>.toml` (positive, negative, loras), put in front of the prompt |

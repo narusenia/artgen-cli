@@ -31,6 +31,8 @@ A job names a workflow with `workflow`. The bundled workflows belong to three mo
 - `anima_turbo_t2i`: Anima Turbo v1.1, 10 steps at cfg 1. Use it to try many seeds and compositions cheaply. To finish a composition you chose, redraw it on base with `image` and `denoise`.
 - `anima_hires_detailer`: draws once, enlarges and draws again, then redraws the face and the hands.
 
+Anima takes depth underlays from `artgen underlay` with `control`, through ControlNet-LLLite. The underlay applies to the first and second passes, not to the face and hand passes. OpenPose underlays are SDXL only.
+
 The Anima Detail Tweaker LoRA is in the bundled models; a job uses it with `loras`.
 
 ### Krea 2
@@ -49,7 +51,7 @@ All three ran on a T4. If a T4 runs out of memory, use an L4.
 
 ### SDXL
 
-`sdxl_txt2img`, `sdxl_hires_detailer` and `sdxl_hires_eyes` use NoobAI-XL. Only SDXL takes `control` (depth and OpenPose underlays from `artgen underlay`). There are no test pictures of SDXL here.
+`sdxl_txt2img`, `sdxl_hires_detailer` and `sdxl_hires_eyes` use NoobAI-XL. SDXL takes both depth and OpenPose underlays from `artgen underlay` with `control`. There are no test pictures of SDXL here.
 
 ## Reference images
 
@@ -168,7 +170,7 @@ Runs in progress, with a bar of their finished jobs, and the artgen apps up on M
 artgen fills every workflow of a run before it starts a Modal app. A job that would not work stops there, with a message naming the key:
 
 - a key that does not exist, in a job or in a preset
-- a key the workflow cannot use: `control` on Anima, `stages` on a workflow without a second pass, `denoise` or `mask` without `image`, more than three `control` underlays, `ref_weight` together with `refs`
+- a key the workflow cannot use: `control` on Krea 2, an OpenPose `control` on Anima, `stages` on a workflow without a second pass, `denoise` or `mask` without `image`, more than three `control` underlays, `ref_weight` together with `refs`
 - a `model` from another folder or model family than the workflow's model
 - `loras` that are not in the `loras` folder of the model list
 - for `compose`, a picture that cannot be read

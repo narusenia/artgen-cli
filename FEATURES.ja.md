@@ -31,6 +31,8 @@ artgen でできることを機能ごとに、使うコマンドとジョブの�
 - `anima_turbo_t2i`: Anima Turbo v1.1 で、10 steps、cfg 1。seed や構図をたくさん試すときに安く済む。決めた構図は、`image` と `denoise` を付けて base で描き直して仕上げる。
 - `anima_hires_detailer`: 1 回描いたあと、拡大してもう一度描き、顔と手を描き直す。
 
+Anima でも、`artgen underlay` で作る深度の下絵を `control` で使える。ControlNet-LLLite を使い、1 回目と 2 回目の描画に効かせる。顔と手の描き直しには効かせない。OpenPose の下絵を使えるのは SDXL だけ。
+
 LoRA の Anima Detail Tweaker も同梱のモデルに入っている。ジョブの `loras` で使う。
 
 ### Krea 2
@@ -49,7 +51,7 @@ Krea 2 Turbo（12B）は背景に向く。8 steps、cfg 1 で動き、ネガテ�
 
 ### SDXL
 
-`sdxl_txt2img`、`sdxl_hires_detailer`、`sdxl_hires_eyes` は NoobAI-XL を使う。`control`（`artgen underlay` で作る深度と OpenPose の下絵）を使えるのは SDXL だけ。SDXL の試し描きはここには載せていない。
+`sdxl_txt2img`、`sdxl_hires_detailer`、`sdxl_hires_eyes` は NoobAI-XL を使う。SDXL では、`artgen underlay` で作る深度と OpenPose の下絵の両方を `control` で使える。SDXL の試し描きはここには載せていない。
 
 ## 参照画像
 
@@ -168,7 +170,7 @@ Anima では、`artists` で絵師のタグを混ぜられる。Anima-Artist-Mix
 artgen は、Modal の App を起動する前に、その実行で使うワークフローを全部組み立てる。動かないジョブはそこで止まり、原因のキーをメッセージで示す。止まるのは次のとき。
 
 - ジョブやプリセットに、存在しないキーがある
-- ワークフローで使えないキーがある。Anima での `control`、2 回目の描画が無いワークフローでの `stages`、`image` が無いときの `denoise` と `mask`、4 つ以上の `control`、`refs` と同時に指定した `ref_weight`
+- ワークフローで使えないキーがある。Krea 2 での `control`、Anima での OpenPose の `control`、2 回目の描画が無いワークフローでの `stages`、`image` が無いときの `denoise` と `mask`、4 つ以上の `control`、`refs` と同時に指定した `ref_weight`
 - `model` が、ワークフローのモデルと違う folder か違う系統のもの
 - `loras` が、モデル一覧の `loras` の folder に無い
 - `compose` で、読めない画像を渡した

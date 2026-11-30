@@ -144,7 +144,7 @@ Modal では、実行ごとに、ワークフローが使うモデルだけを `
 | `artists` | Anima だけ。Anima-Artist-Mixer で絵師を混ぜる。`"@a, @b"`、重みを付けるなら `"1::@a, 2::@b"` |
 | `image`、`denoise` | img2img。`image` を `denoise`（既定 0.55）で描き直す |
 | `mask` | `image` の中を塗り直す（inpaint）。白い所を描き直す（`denoise` の既定は 0.9） |
-| `control` | SDXL だけ。下絵。`[{image, type = "depth" \| "openpose", strength, start_at, end_at}]` |
+| `control` | 下絵。`[{image, type = "depth" \| "openpose", strength, start_at, end_at}]`。SDXL では ControlNet を使う。Anima では `depth` だけで、ControlNet-LLLite を使う（既定は strength 1.0、end_at 1.0） |
 | `upscale` | アップスケーラーで、この倍率に拡大する |
 | `rembg` | 背景を抜いて透過 PNG にする |
 | `style` | `<prompts>/styles/<名前>.toml`（positive、negative、loras）の画風。プロンプトの前に付く |
