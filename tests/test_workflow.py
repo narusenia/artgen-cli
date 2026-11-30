@@ -171,5 +171,20 @@ class ExamplesTest(unittest.TestCase):
         self.assertEqual(presets.load(p, "mia/stance_underlay")[0]["control"][1]["type"], "openpose")
 
 
+    def test_templates_load_and_build(self):
+        import json
+        from unittest import mock
+
+        from artgen import gen, project
+
+        for d in sorted((Path(__file__).parent.parent / "examples" / "templates").iterdir()):
+            p = project.load(d / "artgen.toml")
+            todo = gen.plan(p, p.gen, {}, d / "jobs.json")
+            with mock.patch.object(workflow, "_load", lambda inputs, path: Path(path).name):  # the pictures are placeholders
+                for j in todo:
+                    workflow.build(j, models.catalog(p.models))
+            self.assertTrue(json.loads((d / "jobs.json").read_text()))
+
+
 if __name__ == "__main__":
     unittest.main()

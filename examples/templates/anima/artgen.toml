@@ -1,0 +1,21 @@
+# Anima template: copy these parts into the work's artgen.toml.
+# Anima base v1.0 (models.toml key "anima") and SnapRef are under the CircleStone Labs Non-Commercial License;
+# artgen prints a note on every run that uses them. Read the license before using the weights for paid work.
+
+[gen]
+workflow = "anima_t2i"
+width = 896                # Anima works from 512^2 to 1536^2
+height = 1152
+n = 2
+# The model card's negative; quality and score tags go at the front of the positive ("masterpiece, best quality, score_7, safe, ")
+negative = "worst quality, low quality, score_1, score_2, score_3, artist name, blurry, jpeg artifacts, chromatic aberration"
+
+# An Anima derivative: arch = "anima" lets ref (SnapRef) and artists work with it. Use it with "model": "anima_derivative".
+# [[model]]
+# key = "anima_derivative"
+# folder = "diffusion_models"
+# repo = "<user>/<repo>"
+# rev = "<commit>"
+# file = "<file>.safetensors"
+# arch = "anima"
+# license = "<its license>"

@@ -94,16 +94,20 @@ file = "Illustrious-XL-v2.0.safetensors"
 
 Modal では、実行ごとにワークフローが使うモデルだけを、`artgen-models` の volume の `/models/<folder>/<file>` に一度だけ取得する。
 
+主モデルには `arch`（`sdxl`、`anima`、`krea2`）を書ける。`ref` の効き方と、ジョブで使えるキーがこれで決まるので、自前の checkpoint や UNET にも書く。`license` には重みのライセンスを書く。非商用とあれば、そのモデルを使う実行のたびに注意を表示する。Anima や SnapRef など、同梱でこの条件があるモデルは `models.toml` に書いてある。
+
 ## ジョブのキー
 
 ジョブ（`--jobs`、プリセット、コマンド）には、プロンプト・大きさ・シードのほかに次のキーを書ける。
 
 | キー | すること |
 | --- | --- |
-| `ref`、`ref_*` | IP-Adapter の参照画像（checkpoint のワークフロー） |
+| `ref`、`ref_*` | 参照画像。SDXL では IP-Adapter、Anima では SnapRef |
+| `refs`、`ref_mode`、`ref_fidelity` | Anima だけ。参照画像を 3 枚まで `[{image, weight}]`。モードは `cs`（キャラと画風）、`char`、`style` |
+| `artists` | Anima だけ。Anima-Artist-Mixer で絵師を混ぜる。`"@a, @b"`、重み付きなら `"1::@a, 2::@b"` |
 | `image`、`denoise` | img2img。`image` を `denoise`（既定 0.55）で描き直す |
 | `mask` | `image` の中を塗り直す（inpaint）。白い所を描き直す（`denoise` の既定は 0.9） |
-| `control` | 下絵。`[{image, type = "depth" \| "openpose", strength, start_at, end_at}]` |
+| `control` | SDXL だけ。下絵。`[{image, type = "depth" \| "openpose", strength, start_at, end_at}]` |
 | `upscale` | アップスケーラーで、この倍率に大きくする |
 | `rembg` | 背景を抜いて透過 PNG にする |
 | `style` | `<prompts>/styles/<名前>.toml`（positive、negative、loras）の画風。プロンプトの前に付く |
@@ -120,7 +124,7 @@ Modal では、実行ごとにワークフローが使うモデルだけを、`a
 
 ## サンプル
 
-[examples/](examples/) に、`artgen.toml`、`prompts/_style.toml`、`prompts/<人物>.toml`、ジョブファイル、撮影指示、設定画のサンプルを置いた。
+[examples/](examples/) に、`artgen.toml`、`prompts/_style.toml`、`prompts/<人物>.toml`、ジョブファイル、撮影指示、設定画のサンプルを置いた。[examples/templates/](examples/templates/) には、モデルの系統ごとの出発点（`[gen]` の既定値、`[[model]]`、ジョブファイル）があり、作品にコピーして使える。
 
 ## プリセット
 

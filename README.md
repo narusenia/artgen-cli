@@ -94,16 +94,20 @@ file = "Illustrious-XL-v2.0.safetensors"
 
 On Modal, each run downloads only the models its workflows use, once, to `/models/<folder>/<file>` on the `artgen-models` volume.
 
+A main model may carry `arch` (`sdxl`, `anima`, `krea2`): it decides what `ref` does and which keys a job can use, so give it to a checkpoint or UNET of your own. `license` records the weights' license; when it says non-commercial, every run that uses the model prints a note. Anima, SnapRef and other bundled models with such licenses are marked in `models.toml`.
+
 ## Job keys
 
 A job (from `--jobs`, a preset or the command line) takes these keys besides the prompt, size and seed:
 
 | Key | What it does |
 | --- | --- |
-| `ref`, `ref_*` | IP-Adapter reference image (checkpoint workflows) |
+| `ref`, `ref_*` | Reference image: IP-Adapter on SDXL; SnapRef on Anima |
+| `refs`, `ref_mode`, `ref_fidelity` | Anima only: up to three references `[{image, weight}]`; mode `cs` (character and style), `char` or `style` |
+| `artists` | Anima only: mix artists with Anima-Artist-Mixer, `"@a, @b"` or weighted `"1::@a, 2::@b"` |
 | `image`, `denoise` | img2img: redraw `image` at `denoise` (default 0.55) |
 | `mask` | Inpaint inside `image`; white is repainted (`denoise` default 0.9) |
-| `control` | Underlays: `[{image, type = "depth" \| "openpose", strength, start_at, end_at}]` |
+| `control` | SDXL only. Underlays: `[{image, type = "depth" \| "openpose", strength, start_at, end_at}]` |
 | `upscale` | Enlarge the result by this factor with the upscaler model |
 | `rembg` | Remove the background (transparent PNG) |
 | `style` | Painting style from `<prompts>/styles/<name>.toml` (positive, negative, loras), put in front of the prompt |
@@ -120,7 +124,7 @@ The `post` workflow only loads `image` and applies `upscale` and `rembg`: `artge
 
 ## Examples
 
-[examples/](examples/) has a sample of every file: `artgen.toml`, `prompts/_style.toml`, `prompts/<who>.toml`, a jobs file, a shot and a sheet.
+[examples/](examples/) has a sample of every file: `artgen.toml`, `prompts/_style.toml`, `prompts/<who>.toml`, a jobs file, a shot and a sheet. [examples/templates/](examples/templates/) has a starting point per model family (`[gen]` defaults, `[[model]]` entries and a jobs file) to copy into a work.
 
 ## Presets
 

@@ -1,0 +1,11 @@
+[
+  {"workflow": "anima_t2i", "prompt": "masterpiece, best quality, score_7, safe, 1girl, solo, school uniform, standing, classroom", "tag": "anima"},
+  {"workflow": "anima_t2i", "prompt": "masterpiece, best quality, score_7, safe, 1girl, solo, sitting, park bench",
+   "ref": "art/refs/mia.png", "ref_mode": "char", "tag": "anima_char"},
+  {"workflow": "anima_t2i", "prompt": "masterpiece, best quality, score_7, safe, 1boy, solo, walking, city street",
+   "refs": [{"image": "art/refs/style_a.png"}, {"image": "art/refs/style_b.png", "weight": 0.35}], "ref_mode": "style", "tag": "anima_style"},
+  {"workflow": "anima_t2i", "prompt": "masterpiece, best quality, score_7, safe, 1girl, solo, portrait", "artists": "1::@artist a, 2::@artist b",
+   "tag": "anima_artists"},
+  {"workflow": "anima_t2i", "prompt": "masterpiece, best quality, score_7, safe, 1girl, solo, detailed background",
+   "loras": [{"model": "anima_detail_tweaker", "strength": 0.5}], "tag": "anima_detail"}
+]

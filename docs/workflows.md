@@ -24,4 +24,4 @@ Loaders are found by class, so their ids are free:
 
 Name every weight as `"$<key>"`, a key from `models.toml` or a `[[model]]` of the work, so that artgen downloads it to the volume and fills in the name ComfyUI sees.
 
-`ref` (IP-Adapter) and `control` (ControlNet) work only with a `CheckpointLoaderSimple`, as the bundled adapters are SDXL ones.
+What `ref` does, and which keys a job may use, follows the `arch` of the main model in `models.toml` (or the work's `[[model]]`): `sdxl` takes IP-Adapter and `control`, `anima` takes SnapRef (`refs`, `ref_mode`, `ref_fidelity`) and `artists`. A model without `arch`, or a weight named literally instead of as `"$<key>"`, takes neither.
