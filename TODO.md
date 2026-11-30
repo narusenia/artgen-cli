@@ -28,7 +28,7 @@ Top to bottom. Mark done items with [x] and the date.
 - [x] `artgen tui`: outputs with thumbnails and yes / no marks, workflow viewer, runs with progress bars (2026-11-30)
 - [x] Anima: depth `control` through ControlNet-LLLite (2026-11-30, T4 test run passed; 37 s a picture at 640x928)
 - [ ] Anima: OpenPose `control` once LLLite pose is retrained for base v1.0 (the Preview3 pose weights control weakly)
-- [ ] Krea 2: depth `control` (community ControlNet-LoRA, needs a custom node; check its license)
+- [x] Krea 2: depth `control` through Patil's control LoRA and facok/comfyui-krea2-controlnet 79ebfd3 (2026-11-30, T4 test run passed; 31 s a picture at 640x928; the node has no license file)
 - [ ] Per-step sampling progress streamed back from the Modal container
 - [x] Find the `KeyError: 'default'` printed at ComfyUI start (2026-11-18: Impact-Pack's missing ini; an empty one is baked into the image)
 - [x] `rembg`: background removal (BiRefNet) to a transparent PNG (2026-11-18)

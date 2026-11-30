@@ -2,6 +2,18 @@
 
 [日本語](CHANGELOG.ja.md)
 
+## 0.5.0 — 2026-11-30
+
+### Added
+
+- `control` on Krea 2: one depth underlay from `artgen underlay` through a control LoRA (Patil/Krea-2-depth-controlnet, Krea 2 Community License), loaded by the custom node facok/comfyui-krea2-controlnet (pinned at 79ebfd3; its repository has no license file, and artgen only clones it into the Modal image). Only `strength` can be set (default 1.0). It also applies to the second pass of `krea2_hires`. It ran on a T4.
+- A settings reference in `FEATURES.md` and `FEATURES.ja.md`: every key of `artgen.toml`, jobs, presets, painting styles and `compose.json`, with defaults.
+
+### Changed
+
+- On Krea 2, `control` is now allowed. More than one underlay, `start_at`, `end_at` and `type = "openpose"` stop before a GPU is rented, with a message naming the key.
+- The TUI screenshots in `FEATURES.md` are PNG instead of SVG, which showed in a different font depending on the viewer.
+
 ## 0.4.0 — 2026-11-30
 
 ### Added

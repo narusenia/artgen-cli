@@ -2,6 +2,18 @@
 
 [English](CHANGELOG.md)
 
+## 0.5.0（2026-11-30）
+
+### 追加
+
+- Krea 2 でも `control` を使えるようにした。`artgen underlay` で作る深度の下絵 1 枚を、制御用の LoRA（Patil/Krea-2-depth-controlnet、Krea 2 Community License）で効かせる。読み込みにはカスタムノードの facok/comfyui-krea2-controlnet（79ebfd3 に固定）を使う。このノードのリポジトリには LICENSE ファイルがなく、artgen は Modal のイメージに clone するだけで再配布はしない。設定できるのは `strength`（既定は 1.0）だけ。`krea2_hires` では 2 回目の描画にも効く。T4 で動くことを確かめた。
+- `FEATURES.md` と `FEATURES.ja.md` に「設定の一覧」を足した。`artgen.toml`、ジョブ、プリセット、画風、`compose.json` に書けるキーを、既定値付きで全部載せた。
+
+### 変更
+
+- Krea 2 で `control` を使えるようにした。2 枚以上の下絵、`start_at`、`end_at`、`type = "openpose"` は、GPU を借りる前に、原因のキーを示して止まる。
+- `FEATURES.md` の TUI のスクリーンショットを、SVG から PNG に変えた。SVG は、見る環境によって違うフォントで表示されていた。
+
 ## 0.4.0（2026-11-30）
 
 ### 追加
