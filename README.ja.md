@@ -228,4 +228,4 @@ mise run test    # 単体テスト
 uv run artgen …  # チェックアウトから動かす
 ```
 
-予定は [TODO.md](TODO.md) に、このリポジトリで作業するエージェント向けの決まりは [AGENTS.md](AGENTS.md) に書いてある。
+変更履歴は [CHANGELOG.ja.md](CHANGELOG.ja.md) に、予定は [TODO.md](TODO.md) に、このリポジトリで作業するエージェント向けの決まりは [AGENTS.md](AGENTS.md) に書いてある。

@@ -228,4 +228,4 @@ mise run test    # unit tests
 uv run artgen …  # run from the checkout
 ```
 
-Plans are in [TODO.md](TODO.md). Rules for agents working on this repository are in [AGENTS.md](AGENTS.md).
+Changes are in [CHANGELOG.md](CHANGELOG.md), plans in [TODO.md](TODO.md). Rules for agents working on this repository are in [AGENTS.md](AGENTS.md).

@@ -1,0 +1,39 @@
+# Changelog
+
+[日本語](CHANGELOG.ja.md)
+
+## 0.3.0 — 2026-11-30
+
+### Added
+
+- Anima workflows: `anima_t2i`, `anima_turbo_t2i` (10 steps at cfg 1, for searching compositions cheaply) and `anima_hires_detailer` (two passes, then face and hand passes).
+- SnapRef v2s for Anima through the existing `ref` key, with `refs` (up to three pictures with their own weights), `ref_mode` (`cs`, `char`, `style`) and `ref_fidelity`.
+- `artists`: mix artists on Anima with Anima-Artist-Mixer, e.g. `"1::@a, 2::@b"`.
+- The Anima Detail Tweaker LoRA in the bundled models.
+- Krea 2 Turbo workflows: `krea2_t2i` (fp8), `krea2_gguf_t2i` (GGUF Q5_1) and `krea2_hires` (model upscale and a light second pass, for detailed backgrounds). All three run on a T4.
+- `artgen compose`: paint a background and a character with different models, put the character on the background and redraw the whole picture with the character's model. Any stage can be an existing picture.
+- `artgen tui`: browse outputs with thumbnails and mark them yes or no (kept in `<out>/.marks.json`), view workflows as a tree, and watch runs with progress bars and stop Modal apps.
+- Job keys `model` (swap the checkpoint or UNET), `scheduler`, `hires` and `detailer` (`{steps, denoise, cfg}` for the later passes).
+- A work can keep its own workflows in a `workflows` directory of `artgen.toml`; they are searched before the bundled ones. Node ids are described in `docs/workflows.md`.
+- Model fields `arch` (which family a checkpoint or UNET belongs to) and `license`; runs that use non-commercial weights print a note.
+- Templates per model family in `examples/templates/` (anima, krea2, sdxl), `examples/compose.json` and a gallery in the README.
+
+### Changed
+
+These can stop jobs that ran before; each stops before a GPU is rented, with a message naming the key.
+
+- Unknown job keys and unknown preset keys are errors instead of being ignored.
+- Keys a workflow cannot use are errors: for example `control` on Anima, `stages` without a second pass, `denoise` or `mask` without `image`, more than three `control` underlays, `ref_weight` together with `refs`.
+- `ref` and `control` follow the model's `arch`. A work's checkpoint that replaces a bundled key keeps the bundled `arch`; a new checkpoint or UNET needs `arch` for `ref` to work.
+- `model` and `loras` are checked against the model list: `model` must be in the same folder and family as the workflow's model, and `loras` must name entries in the `loras` folder.
+
+### Fixed
+
+- Loaders are found by node class, so img2img, inpaint, LoRAs and ControlNet work with UNET workflows (Anima, Krea 2), not only with a checkpoint.
+- Downloads by URL stream to disk while hashing instead of holding the whole file in memory, and clean up after a failure.
+- The download image installs numpy, which `safetensors` needs to rewrite `strip` weights.
+- The model volume is saved after each file, so a failed download does not lose the files fetched before it.
+- A weight whose `repo`, `rev`, `url` or `sha256` changed is downloaded again; files fetched before this release are kept.
+- The ComfyUI wait follows `[modal] timeout` instead of a fixed 840 seconds, and the model fetch may take an hour.
+- Output folders made in the same second get `-2`, `-3`, … instead of overwriting each other.
+- Two input pictures with the same file name no longer replace each other.
