@@ -10,7 +10,7 @@ import urllib.request
 from pathlib import Path
 from importlib.resources import files
 
-FIELDS = {"key", "folder", "file", "name", "repo", "rev", "url", "sha256", "scale", "trigger", "strip"}
+FIELDS = {"key", "folder", "file", "name", "repo", "rev", "url", "sha256", "scale", "trigger", "strip", "arch", "license"}
 
 
 def _check(m: dict, where: str) -> dict:
@@ -35,6 +35,11 @@ def catalog(overrides: list[dict] | None = None, where: str = "artgen.toml") -> 
 def stored(m: dict) -> str:
     """Path under the folder once downloaded: with `strip`, the weights are renamed and kept as .safetensors."""
     return m["file"].rsplit(".", 1)[0] + ".safetensors" if m.get("strip") else m["file"]
+
+
+def noncommercial(used: list[dict]) -> list[str]:
+    """Keys of models whose license forbids commercial use of the weights; the work decides what that means for it."""
+    return [m["key"] for m in used if "non-commercial" in m.get("license", "").lower()]
 
 
 def name(m: dict) -> str:

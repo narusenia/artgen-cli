@@ -93,6 +93,14 @@ class StripTest(unittest.TestCase):
         self.assertTrue(models.catalog()["birefnet"]["strip"])
 
 
+class LicenseTest(unittest.TestCase):
+    def test_noncommercial_weights_are_named(self):
+        from artgen import models
+
+        used = [{"key": "a", "license": "CircleStone Labs Non-Commercial License"}, {"key": "b"}, {"key": "c", "license": "MIT"}]
+        self.assertEqual(models.noncommercial(used), ["a"])
+
+
 class DownloadTest(unittest.TestCase):
     def test_streams_in_chunks_and_checks_the_hash(self):
         import hashlib

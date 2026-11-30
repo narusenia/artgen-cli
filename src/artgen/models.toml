@@ -7,11 +7,14 @@
 # repo    Hugging Face repo, with an optional `rev` (commit) to pin it
 # url     or a direct https download, with a required `sha256`
 # trigger words a LoRA needs; added to the prompt of a job that uses it (job key loras)
+# arch    family of a main model (sdxl, anima, krea2); decides which reference and mixing nodes a job can add
+# license the weights' license, when it limits use; "non-commercial" in it prints a warning on every run that uses them
 # The Modal volume keeps each file at /models/<folder>/<file>.
 
 [[model]]
 key = "checkpoint"
 folder = "checkpoints"
+arch = "sdxl"
 repo = "Laxhar/noobai-XL-1.1"
 file = "NoobAI-XL-v1.1.safetensors"
 

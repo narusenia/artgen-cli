@@ -61,6 +61,8 @@ def run(project: Project, todo: list[dict], gpu: str, out: Path | None = None, b
     built = [(j, *workflow.build(j, cat, [project.workflows] if project.workflows else [])) for j in todo]  # fail on a bad job before paying for a GPU
 
     wanted = list({m["key"]: m for _, wf, _ in built for m in models.resolve(wf, cat)}.values())
+    if nc := models.noncommercial(wanted):
+        print(f"note: non-commercial weights in this run: {', '.join(nc)} (see their license in models.toml / artgen.toml)")
     with runs.marker(out, {"jobs": len(built)}) as record, _session(project, gpu, backend, wanted) as call:
         t0 = time.time()
         for j, wf, inputs in built:
