@@ -20,6 +20,8 @@ def _check(m: dict, where: str) -> dict:
         raise SystemExit(f"{where}: [[model]] {m.get('key')!r} needs {sorted(missing)}")
     if bool(m.get("repo")) == bool(m.get("url")):
         raise SystemExit(f"{where}: [[model]] {m['key']!r} needs exactly one of repo and url")
+    if not isinstance(m.get("license", ""), str):
+        raise SystemExit(f"{where}: [[model]] {m['key']!r}: license must be text")
     if m.get("url") and not m.get("sha256"):
         raise SystemExit(f"{where}: [[model]] {m['key']!r} with a url needs sha256")
     return m
@@ -29,7 +31,11 @@ def catalog(overrides: list[dict] | None = None, where: str = "artgen.toml") -> 
     """key -> model entry. A work's entry replaces the bundled one with the same key."""
     bundled = tomllib.loads(files("artgen").joinpath("models.toml").read_text())["model"]
     out = {m["key"]: _check(m, "models.toml") for m in bundled}
-    return out | {m.get("key"): _check(m, where) for m in overrides or []}
+    for m in overrides or []:
+        m = _check(m, where)
+        inherit = {"arch": out[m["key"]]["arch"]} if "arch" in out.get(m["key"], {}) and "arch" not in m else {}
+        out[m["key"]] = m | inherit  # a replaced checkpoint keeps the family the bundled workflows expect
+    return out
 
 
 def stored(m: dict) -> str:

@@ -1,5 +1,6 @@
 """Fills a bundled ComfyUI workflow (API format) with one job's values."""
 
+import hashlib
 import json
 from importlib.resources import files
 from pathlib import Path
@@ -40,13 +41,22 @@ def names(dirs=()) -> list[str]:
 
 def _load(inputs: dict[str, bytes], path: str) -> str:
     p = Path(path)
-    inputs[p.name] = p.read_bytes()
-    return p.name
+    data, name = p.read_bytes(), p.name
+    if inputs.get(name, data) != data:  # two pictures with the same name: keep both
+        name = f"{hashlib.sha256(data).hexdigest()[:12]}_{name}"
+    inputs[name] = data
+    return name
 
 
 def loaders(wf: dict) -> dict:
     """Where the model, text encoder and VAE come from: one checkpoint, or separate UNET, CLIP and VAE loaders."""
     main = next((k for k, n in wf.items() if n["class_type"] in LOADERS), None)
+    link = wf.get(SAMPLER, {}).get("inputs", {}).get("model")
+    while isinstance(link, list) and link[0] in wf:  # follow the first sampler's model back to its loader
+        if wf[link[0]]["class_type"] in LOADERS:
+            main = link[0]
+            break
+        link = wf[link[0]]["inputs"].get("model")
     if main is None:
         return {}
     if wf[main]["class_type"] == "CheckpointLoaderSimple":
@@ -65,7 +75,13 @@ def _check(job: dict, wf: dict) -> None:
         cannot |= has & GEN_ONLY
     else:
         if STAGE2_DECODE not in wf:
-            cannot |= has & {"stages"}
+            cannot |= has & {"stages", "ref_hires"}
+        if not job.get("image"):
+            cannot |= has & {"denoise", "mask"}
+        if len(job.get("control", [])) > 3:  # node ids 50-58; 60 and up belong to upscale and rembg
+            raise SystemExit("control takes at most three underlays")
+        if job.get("refs") and "ref_weight" in job:
+            raise SystemExit("with refs, give each picture its own weight instead of ref_weight")
     if cannot:
         raise SystemExit(f"workflow {job['workflow']} cannot use {sorted(cannot)}")
 
@@ -132,6 +148,10 @@ def build(job: dict, cat: dict[str, dict] | None = None, dirs=()) -> tuple[dict,
             raise SystemExit(f"model {key!r} is in {cat[key]['folder']!r}; {job['workflow']} loads one from {folder!r}")
         if cat[key]["file"].endswith(".gguf") != (wf[L["main"]]["class_type"] == "UnetLoaderGGUF"):
             raise SystemExit(f"model {key!r} needs the {'GGUF' if cat[key]['file'].endswith('.gguf') else 'plain'} loader; pick the matching workflow")
+        was = wf[L["main"]]["inputs"][field]
+        before, after = (cat.get(was[1:], {}).get("arch") if was.startswith("$") else None), cat[key].get("arch")
+        if before and after and before != after:
+            raise SystemExit(f"model {key!r} is arch {after!r}; {job['workflow']} runs {before!r}")
         wf[L["main"]]["inputs"][field] = f"${key}"
     main = wf[L["main"]]["inputs"][LOADERS[wf[L["main"]]["class_type"]][1]]
     arch = cat.get(main[1:], {}).get("arch") if main.startswith("$") else None
@@ -143,8 +163,10 @@ def build(job: dict, cat: dict[str, dict] | None = None, dirs=()) -> tuple[dict,
         raise SystemExit(f"{job['workflow']} runs a {arch or 'unknown'} model (models.toml arch) and cannot use {sorted(cannot)}")
     loras = job.get("loras", [])
     for lo in loras:
-        if lo["model"] not in cat:
-            raise SystemExit(f"unknown lora {lo['model']!r}; declare it with [[model]]")
+        if cat.get(lo["model"], {}).get("folder") != "loras":
+            raise SystemExit(f"unknown lora {lo['model']!r}; declare it with [[model]] and folder = \"loras\"")
+    if loras and not L.get("clip"):
+        raise SystemExit(f"{job['workflow']} has no CLIP loader for the LoRAs")
     triggers = [cat[lo["model"]]["trigger"] for lo in loras if cat[lo["model"]].get("trigger")]
     wf[POS]["inputs"]["text"] = ", ".join([job["prompt"], *triggers])
     if "text" in wf[NEG]["inputs"]:  # a distilled model at cfg 1 zeroes the negative out instead (krea2)
@@ -209,7 +231,9 @@ def build(job: dict, cat: dict[str, dict] | None = None, dirs=()) -> tuple[dict,
         wf["33"] = {"class_type": "AnimaArtistCrossAttn", "inputs": {
             "model": wf[SAMPLER]["inputs"]["model"], "artist_pack": ["32", 0], "combine_mode": "output_avg",
             "fusion_mode": "interpolate", "strength": 1.0, "enabled": True, "apply_to_uncond": False, "uncond_strength": 1.0}}
-        wf[SAMPLER]["inputs"]["model"] = ["33", 0]
+        for node in wf.values():  # every pass reads the artists' prompt, so every pass needs the patched model
+            if node["class_type"] in ("KSampler", "FaceDetailer"):
+                node["inputs"]["model"] = ["33", 0]
         pos = ["33", 1]  # the prompt without artists, encoded by the pack
     for i, c in enumerate(job.get("control", [])):  # each underlay chains onto the conditioning of every sampler
         img, loader, apply = (str(50 + 3 * i + k) for k in range(3))

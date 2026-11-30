@@ -77,6 +77,12 @@ class CoreTest(unittest.TestCase):
         self.assertEqual(gen.folder(out, "x"), out / "x-3")
         self.assertEqual(gen.folder(out, "y"), out / "y")
 
+    def test_unknown_preset_keys_are_refused(self):
+        f = self.p.prompts / "mia.toml"
+        f.write_text(f.read_text().replace('name = "stance"', 'name = "stance"\nschedular = "karras"', 1))
+        with self.assertRaises(SystemExit):
+            presets.load(self.p, "mia/stance")
+
     def test_prompt_required(self):
         with self.assertRaises(SystemExit):
             gen.plan(self.p, self.p.gen, {})

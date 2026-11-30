@@ -171,6 +171,24 @@ class WorkflowTest(unittest.TestCase):
         wf, _ = workflow.build(BASE | {"workflow": "anima_turbo_t2i", "ref": str(self.d / "src.png")})
         self.assertEqual((wf["4"]["inputs"]["unet_name"], wf["3"]["inputs"]["cfg"], wf["23"]["class_type"]), ("$anima_turbo", 1.0, "SnapRef"))
 
+    def test_review_fixes(self):
+        for bad in ({"workflow": "anima_t2i", "model": "krea2"},          # another family's UNET
+                    {"loras": [{"model": "checkpoint"}]},                 # not a LoRA
+                    {"denoise": 0.3},                                     # no image to redraw
+                    {"workflow": "sdxl_txt2img", "ref": str(self.d / "src.png"), "ref_hires": True},
+                    {"control": [{"image": str(self.d / "depth.png")}] * 4}):
+            with self.assertRaises(SystemExit, msg=bad):
+                workflow.build(BASE | bad)
+        wf, _ = workflow.build(BASE | {"workflow": "anima_hires_detailer", "artists": "@a"})
+        self.assertTrue(all(n["inputs"]["model"] == ["33", 0] for n in wf.values() if n["class_type"] in ("KSampler", "FaceDetailer")))
+        other = self.d / "other"
+        other.mkdir()
+        (other / "src.png").write_bytes(b"another picture")
+        _, inputs = workflow.build(BASE | {"image": str(self.d / "src.png"), "ref": str(other / "src.png")})
+        self.assertEqual(len(inputs), 2)
+        cat = models.catalog([{"key": "checkpoint", "folder": "checkpoints", "repo": "me/x", "file": "x.safetensors"}])
+        self.assertEqual(cat["checkpoint"]["arch"], "sdxl")  # a replaced checkpoint keeps its family
+
     def test_catalog_rejects_url_without_sha256(self):
         with self.assertRaises(SystemExit):
             models.catalog([{"key": "x", "folder": "loras", "url": "https://e.x/a", "file": "a"}])

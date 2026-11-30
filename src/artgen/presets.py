@@ -30,6 +30,8 @@ def load(project: Project, spec: str) -> list[dict]:
     p = next((p for p in presets if p["name"] == name), None)
     if p is None:
         raise SystemExit(f"no preset {name!r} in {who}.toml")
+    if unknown := set(p) - JOB_KEYS - {"name", "adopted", "positive", "uses", "replace", "seeds", "note"}:
+        raise SystemExit(f"unknown keys in preset {who}/{name}: {sorted(unknown)}")
     parts = []
     for use in ["style", *(u for u in p.get("uses", []) if u != "style")]:
         t = style
