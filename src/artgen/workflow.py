@@ -43,9 +43,9 @@ def names(dirs=()) -> list[str]:
 
 def _load(inputs: dict[str, bytes], path: str) -> str:
     p = Path(path)
-    data, name = p.read_bytes(), p.name
-    if inputs.get(name, data) != data:  # two pictures with the same name: keep both
-        name = f"{hashlib.sha256(data).hexdigest()[:12]}_{name}"
+    data = p.read_bytes()
+    # named by content: two pictures with the same name, in one job or in jobs queued on one server, never replace each other
+    name = f"{hashlib.sha256(data).hexdigest()[:12]}_{p.name}"
     inputs[name] = data
     return name
 

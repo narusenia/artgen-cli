@@ -7,6 +7,11 @@ from artgen import models, workflow
 BASE = {"prompt": "1girl", "negative": "", "seed": 5, "width": 832, "height": 1216, "n": 2, "tag": "", "workflow": "sdxl_hires_detailer"}
 
 
+def plain(inputs: dict) -> list[str]:
+    """Upload names without the content hash in front."""
+    return sorted(n.split("_", 1)[1] for n in inputs)
+
+
 class WorkflowTest(unittest.TestCase):
     def setUp(self):
         self.tmp = tempfile.TemporaryDirectory()
@@ -25,7 +30,7 @@ class WorkflowTest(unittest.TestCase):
         self.assertEqual(wf["42"]["inputs"]["samples"], ["44", 0])
         self.assertEqual(s["denoise"], 0.9)
         self.assertNotIn(workflow.LATENT, wf)
-        self.assertEqual(sorted(inputs), ["mask.png", "src.png"])
+        self.assertEqual(plain(inputs), ["mask.png", "src.png"])
 
     def test_controls_chain_onto_every_sampler(self):
         control = [{"image": str(self.d / "depth.png")}, {"image": str(self.d / "pose.png"), "type": "openpose", "strength": 0.5}]
@@ -41,7 +46,7 @@ class WorkflowTest(unittest.TestCase):
         self.assertEqual(wf["9"]["inputs"]["images"], ["73", 0])
         self.assertEqual(wf["71"]["inputs"]["image"], ["62", 0])
         self.assertEqual(wf["62"]["inputs"]["scale_by"], 0.5)
-        self.assertEqual(list(inputs), ["src.png"])
+        self.assertEqual(plain(inputs), ["src.png"])
 
     def test_ph3_edit_takes_instruction_and_extra_pictures(self):
         job = BASE | {"workflow": "ph3_edit", "prompt": "Put the hat from <Picture 2> on her.", "image": str(self.d / "src.png"),
@@ -51,7 +56,7 @@ class WorkflowTest(unittest.TestCase):
         self.assertEqual((c["prompt"], c["images.image_2"]), (job["prompt"], ["82", 0]))
         self.assertEqual(wf["33"]["inputs"]["noise_seed"], 5)
         self.assertEqual(sorted(m["key"] for m in models.resolve(wf, models.catalog())), ["ph3_model", "ph3_text_encoder", "ph3_vae"])
-        self.assertEqual(sorted(inputs), ["pose.png", "src.png"])
+        self.assertEqual(plain(inputs), ["pose.png", "src.png"])
 
     def test_loras_chain_after_checkpoint_and_add_triggers(self):
         cat = models.catalog([{"key": "mia", "folder": "loras", "repo": "me/mia", "file": "mia.safetensors", "trigger": "mia_girl"},
@@ -140,7 +145,7 @@ class WorkflowTest(unittest.TestCase):
         s = wf["23"]["inputs"]
         self.assertEqual((wf["23"]["class_type"], s["mode"], s["image_2"], s["weight_2"]), ("SnapRef", "style", ["26", 0], 0.4))
         self.assertEqual((s["model"], s["vae"], wf["3"]["inputs"]["model"]), (["4", 0], ["12", 0], ["23", 0]))
-        self.assertEqual(sorted(inputs), ["pose.png", "src.png"])
+        self.assertEqual(plain(inputs), ["pose.png", "src.png"])
         for bad in ({"ref_mode": "style", "ref": str(self.d / "src.png")} | {"workflow": "sdxl_txt2img"},
                     {"workflow": "krea2_t2i", "control": [{"image": str(self.d / "depth.png")}] * 2},
                     {"workflow": "krea2_t2i", "control": [{"image": str(self.d / "depth.png"), "end_at": 0.5}]},
@@ -154,7 +159,7 @@ class WorkflowTest(unittest.TestCase):
         self.assertEqual((wf["51"]["inputs"]["name"], wf["52"]["class_type"]), ("$anima_lllite_depth", "AnimaLLLiteApply"))
         self.assertEqual((wf["52"]["inputs"]["model"], wf["52"]["inputs"]["strength"]), (["90", 0], 0.8))  # after the LoRA
         self.assertEqual((wf["3"]["inputs"]["model"], wf["3"]["inputs"]["positive"]), (["52", 0], ["6", 0]))
-        self.assertEqual(sorted(inputs), ["depth.png"])
+        self.assertEqual(plain(inputs), ["depth.png"])
         # two underlays chain; the second pass gets them, the face and hand passes do not
         wf, _ = workflow.build(BASE | {"workflow": "anima_hires_detailer", "control": [depth, depth]})
         self.assertEqual((wf["55"]["inputs"]["model"], wf["3"]["inputs"]["model"], wf["13"]["inputs"]["model"]), (["52", 0], ["55", 0], ["55", 0]))
@@ -178,7 +183,7 @@ class WorkflowTest(unittest.TestCase):
         self.assertEqual((wf["52"]["inputs"]["lora_name"], wf["52"]["inputs"]["strength"]), ("$krea2_depth_control", 0.7))
         self.assertEqual(wf["51"]["inputs"]["latent"], wf["3"]["inputs"]["latent_image"])
         self.assertEqual((wf["53"]["inputs"]["model"], wf["3"]["inputs"]["model"], wf["13"]["inputs"]["model"]), (["52", 0], ["53", 0], ["53", 0]))
-        self.assertEqual(sorted(inputs), ["depth.png"])
+        self.assertEqual(plain(inputs), ["depth.png"])
         self.assertIn("krea2_depth_control", [m["key"] for m in models.resolve(wf, models.catalog())])
 
     def test_krea2_zeroes_the_negative_and_refuses_ref(self):

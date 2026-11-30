@@ -18,6 +18,11 @@ width = 640
 '''
 
 
+def plain(inputs: dict) -> list[str]:
+    """Upload names without the content hash in front."""
+    return sorted(n.split("_", 1)[1] for n in inputs)
+
+
 class CoreTest(unittest.TestCase):
     def setUp(self):
         self.tmp = tempfile.TemporaryDirectory()
@@ -59,7 +64,7 @@ class CoreTest(unittest.TestCase):
         self.assertEqual(wf[workflow.POS]["inputs"]["text"], job["prompt"])
         self.assertEqual(wf[workflow.SAMPLER]["inputs"]["model"], ["23", 0])
         self.assertTrue(all(n["inputs"]["seed"] == 3 for n in wf.values() if "seed" in n["inputs"]))
-        self.assertEqual(list(inputs), ["a.png"])
+        self.assertEqual(plain(inputs), ["a.png"])
 
     def test_style_goes_in_front_and_adds_loras(self):
         d = self.p.prompts / "styles"
