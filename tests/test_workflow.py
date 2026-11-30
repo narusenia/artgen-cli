@@ -142,9 +142,26 @@ class WorkflowTest(unittest.TestCase):
         self.assertEqual((s["model"], s["vae"], wf["3"]["inputs"]["model"]), (["4", 0], ["12", 0], ["23", 0]))
         self.assertEqual(sorted(inputs), ["pose.png", "src.png"])
         for bad in ({"ref_mode": "style", "ref": str(self.d / "src.png")} | {"workflow": "sdxl_txt2img"},
-                    {"workflow": "anima_t2i", "control": [{"image": str(self.d / "depth.png")}]}):
+                    {"workflow": "krea2_t2i", "control": [{"image": str(self.d / "depth.png")}]},
+                    {"workflow": "anima_t2i", "control": [{"image": str(self.d / "pose.png"), "type": "openpose"}]}):
             with self.assertRaises(SystemExit):
                 workflow.build(BASE | bad)
+
+    def test_control_on_anima_patches_the_samplers_with_lllite(self):
+        depth = {"image": str(self.d / "depth.png"), "strength": 0.8}
+        wf, inputs = workflow.build(BASE | {"workflow": "anima_t2i", "control": [depth], "loras": [{"model": "anima_detail_tweaker"}]})
+        self.assertEqual((wf["51"]["inputs"]["name"], wf["52"]["class_type"]), ("$anima_lllite_depth", "AnimaLLLiteApply"))
+        self.assertEqual((wf["52"]["inputs"]["model"], wf["52"]["inputs"]["strength"]), (["90", 0], 0.8))  # after the LoRA
+        self.assertEqual((wf["3"]["inputs"]["model"], wf["3"]["inputs"]["positive"]), (["52", 0], ["6", 0]))
+        self.assertEqual(sorted(inputs), ["depth.png"])
+        # two underlays chain; the second pass gets them, the face and hand passes do not
+        wf, _ = workflow.build(BASE | {"workflow": "anima_hires_detailer", "control": [depth, depth]})
+        self.assertEqual((wf["55"]["inputs"]["model"], wf["3"]["inputs"]["model"], wf["13"]["inputs"]["model"]), (["52", 0], ["55", 0], ["55", 0]))
+        self.assertFalse(any(n["inputs"]["model"] in (["52", 0], ["55", 0]) for n in wf.values() if n["class_type"] == "FaceDetailer"))
+        # SnapRef only on the first pass: the second pass gets its own chain on the plain model
+        wf, _ = workflow.build(BASE | {"workflow": "anima_hires_detailer", "control": [depth], "ref": str(self.d / "src.png")})
+        self.assertEqual((wf["52"]["inputs"]["model"], wf["3"]["inputs"]["model"]), (["23", 0], ["52", 0]))
+        self.assertEqual((wf["100"]["inputs"]["model"], wf["13"]["inputs"]["model"]), (wf["23"]["inputs"]["model"], ["100", 0]))
 
     def test_artists_patch_the_model_and_replace_the_positive(self):
         wf, _ = workflow.build(BASE | {"workflow": "anima_t2i", "artists": "@a, @b", "ref": str(self.d / "src.png")})

@@ -20,8 +20,10 @@ GEN_ONLY = {"mask", "denoise", "ref", "ref_mask", "ref_model", "ref_weight", "re
 JOB_KEYS = {"prompt", "negative", "seed", "width", "height", "n", "tag", "workflow", "style", "gpu", "image", "upscale", "rembg",
             "images", "megapixels", *GEN_ONLY}
 # Keys that only one family of main model can take (models.toml `arch`); ref itself works for both.
-ARCH_ONLY = {"sdxl": {"control", "ref_mask", "ref_model", "ref_weight_type", "ref_embeds_scaling", "ref_hires"},
+ARCH_ONLY = {"sdxl": {"ref_mask", "ref_model", "ref_weight_type", "ref_embeds_scaling", "ref_hires"},
              "anima": {"refs", "ref_mode", "ref_fidelity", "artists"}}
+# Underlay types per family: ControlNet on SDXL, ControlNet-LLLite (a model patch) on Anima.
+CONTROL = {"sdxl": {"depth", "openpose"}, "anima": {"depth"}}
 CLIP_LOADERS = ("CLIPLoader", "DualCLIPLoader", "CLIPLoaderGGUF", "DualCLIPLoaderGGUF")
 
 
@@ -86,6 +88,36 @@ def _check(job: dict, wf: dict) -> None:
         raise SystemExit(f"workflow {job['workflow']} cannot use {sorted(cannot)}")
 
 
+def _lllite(wf: dict, job: dict, inputs: dict) -> None:
+    """Anima underlays: ControlNet-LLLite patches chained onto the model each KSampler reads.
+
+    The first pass and a second pass can read different models (SnapRef patches only the first), so each distinct model
+    gets its own chain: ids 52, 55, 58 for the first pass's, 100-102 for the other. FaceDetailers keep theirs:
+    LLLite stretches the underlay to the latent it samples, which for a FaceDetailer is a crop of the face.
+    """
+    for i, c in enumerate(job.get("control", [])):
+        wf[str(50 + 3 * i)] = {"class_type": "LoadImage", "inputs": {"image": _load(inputs, c["image"])}}
+        wf[str(51 + 3 * i)] = {"class_type": "ModelPatchLoader", "inputs": {"name": f"$anima_lllite_{c.get('type', 'depth')}"}}
+    samplers = sorted((k for k, n in wf.items() if n["class_type"] == "KSampler"), key=lambda k: k != SAMPLER)
+    distinct = []
+    for k in samplers:
+        if wf[k]["inputs"]["model"] not in distinct:
+            distinct.append(wf[k]["inputs"]["model"])
+    if len(distinct) > 2:
+        raise SystemExit(f"{job['workflow']}: control supports at most two different sampler models")
+    ends = []
+    for j, model in enumerate(distinct):
+        for i, c in enumerate(job.get("control", [])):
+            apply = str(52 + 3 * i) if j == 0 else str(100 + i)
+            wf[apply] = {"class_type": "AnimaLLLiteApply", "inputs": {
+                "model": model, "model_patch": [str(51 + 3 * i), 0], "image": [str(50 + 3 * i), 0], "strength": c.get("strength", 1.0),
+                "start_percent": c.get("start_at", 0.0), "end_percent": c.get("end_at", 1.0)}}
+            model = [apply, 0]
+        ends.append(model)
+    for k in samplers:
+        wf[k]["inputs"]["model"] = ends[distinct.index(wf[k]["inputs"]["model"])]
+
+
 def _final(wf: dict) -> dict:
     """The SaveImage node that writes the finished picture."""
     return next(n for n in wf.values() if n["class_type"] == "SaveImage" and n["inputs"]["filename_prefix"] == "artgen")
@@ -103,7 +135,7 @@ def build(job: dict, cat: dict[str, dict] | None = None, dirs=()) -> tuple[dict,
     for the second pass and the face/hand/eye passes; they win over cfg).
 
     Other job keys: image (img2img at denoise), mask (inpaint inside image; white is repainted),
-    model (a [[model]] key that replaces the workflow's checkpoint or UNET), control (underlays through ControlNet), loras ([{model, strength}], models declared with folder "loras"),
+    model (a [[model]] key that replaces the workflow's checkpoint or UNET), control (underlays: ControlNet on SDXL, ControlNet-LLLite depth on Anima), loras ([{model, strength}], models declared with folder "loras"),
     upscale (factor) and rembg (transparent background).
     The post workflow only loads image and applies upscale and rembg.
     ph3_edit edits image by the instruction in prompt with P-H3-Image; images adds pictures the instruction
@@ -159,6 +191,10 @@ def build(job: dict, cat: dict[str, dict] | None = None, dirs=()) -> tuple[dict,
     cannot = has & set().union(*(keys for a, keys in ARCH_ONLY.items() if a != arch))
     if arch not in ARCH_ONLY:
         cannot |= has & {"ref"}
+    if arch not in CONTROL:
+        cannot |= has & {"control"}
+    elif bad := {c.get("type", "depth") for c in job.get("control", [])} - CONTROL[arch]:
+        raise SystemExit(f"{arch} takes control types {sorted(CONTROL[arch])}, not {sorted(bad)}")
     if cannot:
         raise SystemExit(f"{job['workflow']} runs a {arch or 'unknown'} model (models.toml arch) and cannot use {sorted(cannot)}")
     loras = job.get("loras", [])
@@ -235,7 +271,9 @@ def build(job: dict, cat: dict[str, dict] | None = None, dirs=()) -> tuple[dict,
             if node["class_type"] in ("KSampler", "FaceDetailer"):
                 node["inputs"]["model"] = ["33", 0]
         pos = ["33", 1]  # the prompt without artists, encoded by the pack
-    for i, c in enumerate(job.get("control", [])):  # each underlay chains onto the conditioning of every sampler
+    if arch == "anima":  # LLLite patches the model, not the conditioning
+        _lllite(wf, job, inputs)
+    for i, c in enumerate(job.get("control", []) if arch != "anima" else []):  # each underlay chains onto the conditioning of every sampler
         img, loader, apply = (str(50 + 3 * i + k) for k in range(3))
         wf[img] = {"class_type": "LoadImage", "inputs": {"image": _load(inputs, c["image"])}}
         wf[loader] = {"class_type": "ControlNetLoader", "inputs": {"control_net_name": f"$controlnet_{c.get('type', 'depth')}"}}
