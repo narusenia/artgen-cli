@@ -49,7 +49,7 @@ Krea 2 Turbo（12B）は背景に向く。8 steps、cfg 1 で動き、ネガテ�
 - `krea2_gguf_t2i`: GGUF Q5_1 の重みを使う。
 - `krea2_hires`: 拡大用のモデルで 1.5 倍にしてから、軽く描き直して（denoise 0.35）細部を足す。
 
-3 本とも T4 で動いた。T4 でメモリが足りないときは L4 を使う。
+3 本とも T4 で動いた。T4 でメモリが足りないときは L4 を使う。Krea 2 でも深度の下絵を使える（[下絵](#下絵)）。
 
 ### SDXL
 
@@ -81,11 +81,12 @@ Anima では次のキーも使える。
 
 `artgen underlay <shot.json>` は、ショットのファイルからポーズの深度の下絵と OpenPose の下絵を、手元の CPU で Blender を使って描く（[docs/shots.md](docs/shots.md)）。ジョブには `control` で渡す。
 
-| 深度の下絵 | `control` なし（65 秒） | `control` あり、strength 1.0（37 秒） |
-| --- | --- | --- |
-| ![下絵](docs/gallery/anima_depth_underlay.jpg) | ![control なし](docs/gallery/anima_depth_none.jpg) | ![control あり](docs/gallery/anima_depth.jpg) |
+| | 深度の下絵 | `control` なし | `control` あり、strength 1.0 |
+| --- | --- | --- | --- |
+| `anima_t2i` | ![下絵](docs/gallery/anima_depth_underlay.jpg) | ![Anima、control なし](docs/gallery/anima_depth_none.jpg)（65 秒） | ![Anima、control あり](docs/gallery/anima_depth.jpg)（37 秒） |
+| `krea2_t2i` | ![下絵](docs/gallery/anima_depth_underlay.jpg) | ![Krea 2、control なし](docs/gallery/krea2_depth_none.jpg)（76 秒） | ![Krea 2、control あり](docs/gallery/krea2_depth.jpg)（31 秒） |
 
-右の 2 枚は、プロンプトと seed が同じ。下絵を使うと、剣の角度、体の位置と大きさ、地面の傾きが下絵に寄る。腕の形はそこまで合わない。1 枚目の時間は、モデルの読み込みを含む。
+どの行も、`control` のありとなしの 2 枚はプロンプトと seed が同じ。`control` なしの時間は、モデルの読み込みを含む。Anima では、剣の角度、体の位置と大きさ、地面の傾きが下絵に寄り、腕の形はそこまで合わない。Krea 2 は下絵にずっと強く従い、脚の開きまで合う。
 
 ```json
 {"workflow": "anima_t2i", "prompt": "1boy, solo, knight, armor, holding sword, sword raised, full body, from below, castle courtyard",
@@ -95,7 +96,8 @@ Anima では次のキーも使える。
 - SDXL では、深度と OpenPose の下絵を ControlNet で使う。既定は strength 0.7、end_at 0.8。
 - Anima で使えるのは深度の下絵だけで、ControlNet-LLLite（kohya-ss/Anima-LLLite）を使う。既定は strength 1.0、end_at 1.0。効きは控えめなので、ポーズを細かく合わせるより、構図を決めるのに使う。重みは前の版の Anima で学習したもので、base v1.0 では品質が少し落ちると作者が書いている。
 - Anima では、下絵を 1 回目と 2 回目の描画に効かせ、顔と手の描き直しには効かせない。顔と手の描き直しは、画像の一部を切り出して描くため。
-- 下絵は 3 枚まで同時に渡せる。
+- Krea 2 で使えるのは深度の下絵 1 枚だけで、制御用の LoRA（Patil/Krea-2-depth-controlnet。facok/comfyui-krea2-controlnet で読み込む）を使う。設定できるのは `strength`（既定は 1.0）だけで、`start_at` と `end_at` はエラーになる。`krea2_hires` では、2 回目の描画にも効く。このカスタムノードには LICENSE ファイルがない。artgen は Modal のイメージに clone するだけで、再配布はしない。
+- SDXL と Anima では、下絵を 3 枚まで同時に渡せる。
 
 ## 絵師を混ぜる
 
@@ -192,7 +194,7 @@ Anima では、`artists` で絵師のタグを混ぜられる。Anima-Artist-Mix
 artgen は、Modal の App を起動する前に、その実行で使うワークフローを全部組み立てる。動かないジョブはそこで止まり、原因のキーをメッセージで示す。止まるのは次のとき。
 
 - ジョブやプリセットに、存在しないキーがある
-- ワークフローで使えないキーがある。Krea 2 での `control`、Anima での OpenPose の `control`、2 回目の描画が無いワークフローでの `stages`、`image` が無いときの `denoise` と `mask`、4 つ以上の `control`、`refs` と同時に指定した `ref_weight`
+- ワークフローで使えないキーがある。Anima や Krea 2 での OpenPose の `control`、Krea 2 での 2 つ以上の `control`・`start_at`・`end_at`、2 回目の描画が無いワークフローでの `stages`、`image` が無いときの `denoise` と `mask`、4 つ以上の `control`、`refs` と同時に指定した `ref_weight`
 - `model` が、ワークフローのモデルと違う folder か違う系統のもの
 - `loras` が、モデル一覧の `loras` の folder に無い
 - `compose` で、読めない画像を渡した

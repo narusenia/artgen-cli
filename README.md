@@ -22,11 +22,11 @@ The SnapRef picture takes the `anima_t2i` picture on the left as its reference a
 
 The compose example takes the `krea2_hires` picture as the background and the `anima_t2i` picture as the character, and redraws them with Anima.
 
-| Depth underlay | `anima_t2i` without `control` (65 s) | with `control` (37 s) |
-| --- | --- | --- |
-| ![underlay](docs/gallery/anima_depth_underlay.jpg) | ![without control](docs/gallery/anima_depth_none.jpg) | ![with control](docs/gallery/anima_depth.jpg) |
+| Depth underlay | `anima_t2i` without `control` (65 s) | with `control` (37 s) | `krea2_t2i` without `control` (76 s) | with `control` (31 s) |
+| --- | --- | --- | --- | --- |
+| ![underlay](docs/gallery/anima_depth_underlay.jpg) | ![Anima without control](docs/gallery/anima_depth_none.jpg) | ![Anima with control](docs/gallery/anima_depth.jpg) | ![Krea 2 without control](docs/gallery/krea2_depth_none.jpg) | ![Krea 2 with control](docs/gallery/krea2_depth.jpg) |
 
-The two pictures with and without `control` have the same prompt and seed; with the depth underlay (ControlNet-LLLite), the sword and the figure follow it.
+For each model, the pictures with and without `control` have the same prompt and seed. With the depth underlay, the sword and the figure follow it; Krea 2 follows it more closely than Anima.
 
 ## Install
 
@@ -150,7 +150,7 @@ A job (from `--jobs`, a preset or the command line) takes these keys besides the
 | `artists` | Anima only: mix artists with Anima-Artist-Mixer, `"@a, @b"` or weighted `"1::@a, 2::@b"` |
 | `image`, `denoise` | img2img: redraw `image` at `denoise` (default 0.55) |
 | `mask` | Inpaint inside `image`; white is repainted (`denoise` default 0.9) |
-| `control` | Underlays: `[{image, type = "depth" \| "openpose", strength, start_at, end_at}]`. ControlNet on SDXL; on Anima only `depth`, through ControlNet-LLLite (strength 1.0 and end_at 1.0 by default) |
+| `control` | Underlays: `[{image, type = "depth" \| "openpose", strength, start_at, end_at}]`. ControlNet on SDXL. On Anima only `depth`, through ControlNet-LLLite (strength 1.0 and end_at 1.0 by default). On Krea 2 one `depth` underlay through a control LoRA, with `strength` only (1.0 by default) |
 | `upscale` | Enlarge the result by this factor with the upscaler model |
 | `rembg` | Remove the background (transparent PNG) |
 | `style` | Painting style from `<prompts>/styles/<name>.toml` (positive, negative, loras), put in front of the prompt |

@@ -49,7 +49,7 @@ Krea 2 Turbo (12B) is suited to backgrounds. It runs at 8 steps and cfg 1 and do
 - `krea2_gguf_t2i`: the GGUF Q5_1 weights.
 - `krea2_hires`: enlarges the picture 1.5 times with an upscale model, then draws it again lightly (denoise 0.35) to add detail.
 
-All three ran on a T4. If a T4 runs out of memory, use an L4.
+All three ran on a T4. If a T4 runs out of memory, use an L4. Krea 2 also takes a depth underlay ([Underlays](#underlays)).
 
 ### SDXL
 
@@ -81,11 +81,12 @@ On Anima these keys also work:
 
 `artgen underlay <shot.json>` renders a depth underlay and an OpenPose underlay of a pose from a shot file, on the local CPU with Blender ([docs/shots.md](docs/shots.md)). `control` passes them to a job.
 
-| Depth underlay | Without `control` (65 s) | With `control`, strength 1.0 (37 s) |
-| --- | --- | --- |
-| ![underlay](docs/gallery/anima_depth_underlay.jpg) | ![without control](docs/gallery/anima_depth_none.jpg) | ![with control](docs/gallery/anima_depth.jpg) |
+| | Depth underlay | Without `control` | With `control`, strength 1.0 |
+| --- | --- | --- | --- |
+| `anima_t2i` | ![underlay](docs/gallery/anima_depth_underlay.jpg) | ![Anima without control](docs/gallery/anima_depth_none.jpg) (65 s) | ![Anima with control](docs/gallery/anima_depth.jpg) (37 s) |
+| `krea2_t2i` | ![underlay](docs/gallery/anima_depth_underlay.jpg) | ![Krea 2 without control](docs/gallery/krea2_depth_none.jpg) (76 s) | ![Krea 2 with control](docs/gallery/krea2_depth.jpg) (31 s) |
 
-The two pictures on the right have the same prompt and seed. With the underlay, the angle of the sword, the position and size of the figure and the slope of the ground follow it; the arms follow it less. The first time includes loading the model.
+On each row, the pictures with and without `control` have the same prompt and seed; the time without `control` includes loading the model. On Anima, the angle of the sword, the position and size of the figure and the slope of the ground follow the underlay, and the arms follow it less. On Krea 2 the underlay is followed much more closely, down to the stance of the legs.
 
 ```json
 {"workflow": "anima_t2i", "prompt": "1boy, solo, knight, armor, holding sword, sword raised, full body, from below, castle courtyard",
@@ -95,7 +96,8 @@ The two pictures on the right have the same prompt and seed. With the underlay, 
 - SDXL takes depth and OpenPose underlays through ControlNet. The defaults are strength 0.7 and end_at 0.8.
 - Anima takes only depth underlays, through ControlNet-LLLite (kohya-ss/Anima-LLLite). The defaults are strength 1.0 and end_at 1.0. The effect is moderate: use it to set the composition rather than to match a pose exactly. The weights were trained on an earlier Anima, and the author notes that they work on base v1.0 at somewhat lower quality.
 - On Anima, the underlay applies to the first and second passes, not to the face and hand passes, because those passes draw a crop of the picture.
-- Up to three underlays can be given at once.
+- Krea 2 takes one depth underlay, through a control LoRA (Patil/Krea-2-depth-controlnet, loaded by facok/comfyui-krea2-controlnet). Only `strength` can be set (default 1.0); `start_at` and `end_at` are errors. The underlay also applies to the second pass of `krea2_hires`. The custom node has no license file; artgen only clones it into the Modal image.
+- SDXL and Anima take up to three underlays at once.
 
 ## Mixing artists
 
@@ -192,7 +194,7 @@ Runs in progress, with a bar of their finished jobs, and the artgen apps up on M
 artgen fills every workflow of a run before it starts a Modal app. A job that would not work stops there, with a message naming the key:
 
 - a key that does not exist, in a job or in a preset
-- a key the workflow cannot use: `control` on Krea 2, an OpenPose `control` on Anima, `stages` on a workflow without a second pass, `denoise` or `mask` without `image`, more than three `control` underlays, `ref_weight` together with `refs`
+- a key the workflow cannot use: an OpenPose `control` on Anima or Krea 2, more than one `control`, `start_at` or `end_at` on Krea 2, `stages` on a workflow without a second pass, `denoise` or `mask` without `image`, more than three `control` underlays, `ref_weight` together with `refs`
 - a `model` from another folder or model family than the workflow's model
 - `loras` that are not in the `loras` folder of the model list
 - for `compose`, a picture that cannot be read

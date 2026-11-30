@@ -22,11 +22,11 @@ SnapRef の例は、左端の `anima_t2i` の画像を参照画像にして、�
 
 compose の例は、背景に `krea2_hires` の画像、キャラクターに `anima_t2i` の画像を使い、Anima で描き直したもの。
 
-| 深度の下絵 | `anima_t2i`、`control` なし（65 秒） | `control` あり（37 秒） |
-| --- | --- | --- |
-| ![下絵](docs/gallery/anima_depth_underlay.jpg) | ![control なし](docs/gallery/anima_depth_none.jpg) | ![control あり](docs/gallery/anima_depth.jpg) |
+| 深度の下絵 | `anima_t2i`、`control` なし（65 秒） | `control` あり（37 秒） | `krea2_t2i`、`control` なし（76 秒） | `control` あり（31 秒） |
+| --- | --- | --- | --- | --- |
+| ![下絵](docs/gallery/anima_depth_underlay.jpg) | ![Anima、control なし](docs/gallery/anima_depth_none.jpg) | ![Anima、control あり](docs/gallery/anima_depth.jpg) | ![Krea 2、control なし](docs/gallery/krea2_depth_none.jpg) | ![Krea 2、control あり](docs/gallery/krea2_depth.jpg) |
 
-`control` のありとなしの 2 枚は、プロンプトと seed が同じ。深度の下絵（ControlNet-LLLite）を使うと、剣と体の位置が下絵に寄る。
+どちらのモデルも、`control` のありとなしの 2 枚はプロンプトと seed が同じ。深度の下絵を使うと、剣と体の位置が下絵に寄る。Krea 2 のほうが、Anima より強く下絵に従う。
 
 ## インストール
 
@@ -150,7 +150,7 @@ Modal では、実行ごとに、ワークフローが使うモデルだけを `
 | `artists` | Anima だけ。Anima-Artist-Mixer で絵師を混ぜる。`"@a, @b"`、重みを付けるなら `"1::@a, 2::@b"` |
 | `image`、`denoise` | img2img。`image` を `denoise`（既定 0.55）で描き直す |
 | `mask` | `image` の中を塗り直す（inpaint）。白い所を描き直す（`denoise` の既定は 0.9） |
-| `control` | 下絵。`[{image, type = "depth" \| "openpose", strength, start_at, end_at}]`。SDXL では ControlNet を使う。Anima では `depth` だけで、ControlNet-LLLite を使う（既定は strength 1.0、end_at 1.0） |
+| `control` | 下絵。`[{image, type = "depth" \| "openpose", strength, start_at, end_at}]`。SDXL では ControlNet を使う。Anima では `depth` だけで、ControlNet-LLLite を使う（既定は strength 1.0、end_at 1.0）。Krea 2 では `depth` の下絵 1 枚だけで、制御用の LoRA を使う。設定できるのは `strength`（既定は 1.0）だけ |
 | `upscale` | アップスケーラーで、この倍率に拡大する |
 | `rembg` | 背景を抜いて透過 PNG にする |
 | `style` | `<prompts>/styles/<名前>.toml`（positive、negative、loras）の画風。プロンプトの前に付く |
