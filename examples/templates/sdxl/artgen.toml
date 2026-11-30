@@ -16,3 +16,15 @@ folder = "checkpoints"
 repo = "OnomaAIResearch/Illustrious-XL-v2.0"
 file = "Illustrious-XL-v2.0.safetensors"
 arch = "sdxl"
+
+# A background LoRA from Civitai (e.g. Anibgdet XL for Illustrious / SDXL, trigger "anibgdet"): artgen cannot sign in to
+# Civitai, so give the file's direct download URL and its sha256 (both on the model page). Use it on background jobs,
+# e.g. the background stage of `artgen compose`: "loras": [{"model": "bg_detail", "strength": 0.8}].
+# [[model]]
+# key = "bg_detail"
+# folder = "loras"
+# url = "<direct download URL of the .safetensors>"
+# sha256 = "<sha256 from the model page>"
+# file = "anibgdet_xl.safetensors"
+# trigger = "anibgdet"
+# license = "<the license on the model page>"
