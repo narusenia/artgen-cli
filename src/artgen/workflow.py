@@ -15,12 +15,12 @@ LOADERS = {"CheckpointLoaderSimple": ("checkpoints", "ckpt_name"), "UNETLoader":
            "UnetLoaderGGUF": ("unet", "unet_name")}
 # Every key a job may carry; GEN_ONLY ones need a workflow that samples (not post or ph3_edit).
 GEN_ONLY = {"mask", "denoise", "ref", "ref_mask", "ref_model", "ref_weight", "ref_end_at", "ref_weight_type", "ref_embeds_scaling",
-            "ref_hires", "refs", "ref_mode", "ref_fidelity", "control", "loras", "stages", "steps", "cfg", "sampler", "scheduler", "model", "hires", "detailer"}
+            "ref_hires", "refs", "ref_mode", "ref_fidelity", "artists", "control", "loras", "stages", "steps", "cfg", "sampler", "scheduler", "model", "hires", "detailer"}
 JOB_KEYS = {"prompt", "negative", "seed", "width", "height", "n", "tag", "workflow", "style", "gpu", "image", "upscale", "rembg",
             "images", "megapixels", *GEN_ONLY}
 # Keys that only one family of main model can take (models.toml `arch`); ref itself works for both.
 ARCH_ONLY = {"sdxl": {"control", "ref_mask", "ref_model", "ref_weight_type", "ref_embeds_scaling", "ref_hires"},
-             "anima": {"refs", "ref_mode", "ref_fidelity"}}
+             "anima": {"refs", "ref_mode", "ref_fidelity", "artists"}}
 CLIP_LOADERS = ("CLIPLoader", "DualCLIPLoader", "CLIPLoaderGGUF", "DualCLIPLoaderGGUF")
 
 
@@ -92,6 +92,7 @@ def build(job: dict, cat: dict[str, dict] | None = None, dirs=()) -> tuple[dict,
     The post workflow only loads image and applies upscale and rembg.
     ph3_edit edits image by the instruction in prompt with P-H3-Image; images adds pictures the instruction
     calls <Picture 2>, <Picture 3>, ...; megapixels sets the size of the edit (default 4).
+    artists ("@a, @b", or weighted "1::@a, 2::@b") mixes artists on Anima through Anima-Artist-Mixer.
     """
     src = _sources(dirs)
     if job["workflow"] not in src:
@@ -199,6 +200,14 @@ def build(job: dict, cat: dict[str, dict] | None = None, dirs=()) -> tuple[dict,
             wf[HIRES_SAMPLER]["inputs"]["model"] = ["23", 0]
 
     pos, neg = [POS, 0], [NEG, 0]
+    if job.get("artists"):  # Anima-Artist-Mixer: each artist encoded on its own, mixed in cross-attention
+        wf["32"] = {"class_type": "AnimaArtistPack", "inputs": {"clip": L["clip"], "artist_chain": job["artists"],
+                                                                 "base_prompt": wf[POS]["inputs"]["text"]}}
+        wf["33"] = {"class_type": "AnimaArtistCrossAttn", "inputs": {
+            "model": wf[SAMPLER]["inputs"]["model"], "artist_pack": ["32", 0], "combine_mode": "output_avg",
+            "fusion_mode": "interpolate", "strength": 1.0, "enabled": True, "apply_to_uncond": False, "uncond_strength": 1.0}}
+        wf[SAMPLER]["inputs"]["model"] = ["33", 0]
+        pos = ["33", 1]  # the prompt without artists, encoded by the pack
     for i, c in enumerate(job.get("control", [])):  # each underlay chains onto the conditioning of every sampler
         img, loader, apply = (str(50 + 3 * i + k) for k in range(3))
         wf[img] = {"class_type": "LoadImage", "inputs": {"image": _load(inputs, c["image"])}}

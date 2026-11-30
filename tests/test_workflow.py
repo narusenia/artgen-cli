@@ -146,6 +146,14 @@ class WorkflowTest(unittest.TestCase):
             with self.assertRaises(SystemExit):
                 workflow.build(BASE | bad)
 
+    def test_artists_patch_the_model_and_replace_the_positive(self):
+        wf, _ = workflow.build(BASE | {"workflow": "anima_t2i", "artists": "@a, @b", "ref": str(self.d / "src.png")})
+        self.assertEqual(wf["32"]["inputs"]["base_prompt"], "1girl")
+        self.assertEqual(wf["33"]["inputs"]["model"], ["23", 0])  # on top of SnapRef
+        self.assertEqual((wf["3"]["inputs"]["model"], wf["3"]["inputs"]["positive"]), (["33", 0], ["33", 1]))
+        with self.assertRaises(SystemExit):
+            workflow.build(BASE | {"artists": "@a"})
+
     def test_catalog_rejects_url_without_sha256(self):
         with self.assertRaises(SystemExit):
             models.catalog([{"key": "x", "folder": "loras", "url": "https://e.x/a", "file": "a"}])

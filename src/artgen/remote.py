@@ -47,6 +47,9 @@ comfy_image = (
         # SnapRef (Apache-2.0): reference adapter for Anima; the repository root loads as a custom node
         f"git clone https://github.com/ArcAnima/SnapRef {COMFY_DIR}/custom_nodes/SnapRef"
         f" && git -C {COMFY_DIR}/custom_nodes/SnapRef checkout 68f635be45079e4c3601efdc0c99e9d7b33fa0fe",
+        # Anima-Artist-Mixer (GPL-3.0, no dependencies): job key artists
+        f"git clone https://github.com/An1X3R/Anima-Artist-Mixer {COMFY_DIR}/custom_nodes/Anima-Artist-Mixer"
+        f" && git -C {COMFY_DIR}/custom_nodes/Anima-Artist-Mixer checkout 6e83084b20f82ffbc001d4ff280c38e3a3675f29",
     )
     # Impact-Pack logs a KeyError traceback on every fresh container when its ini is missing
     .run_commands(f"printf '[default]\\n' > {COMFY_DIR}/custom_nodes/ComfyUI-Impact-Pack/impact-pack.ini")
