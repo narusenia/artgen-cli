@@ -85,6 +85,14 @@ class WorkflowTest(unittest.TestCase):
         self.assertEqual(workflow.loaders(wf), {"main": "4", "model": ["4", 0], "clip": ["11", 0], "vae": ["12", 0]})
         self.assertEqual(workflow.loaders({"9": {"class_type": "SaveImage", "inputs": {}}}), {})
 
+    def test_model_replaces_the_main_loader_of_the_same_kind(self):
+        cat = models.catalog([{"key": "noob", "folder": "checkpoints", "repo": "me/noob", "file": "noob.safetensors"},
+                              {"key": "unet", "folder": "diffusion_models", "repo": "me/u", "file": "u.safetensors"}])
+        wf, _ = workflow.build(BASE | {"model": "noob"}, cat)
+        self.assertEqual(wf["4"]["inputs"]["ckpt_name"], "$noob")
+        with self.assertRaises(SystemExit):
+            workflow.build(BASE | {"model": "unet"}, cat)
+
     def test_catalog_rejects_url_without_sha256(self):
         with self.assertRaises(SystemExit):
             models.catalog([{"key": "x", "folder": "loras", "url": "https://e.x/a", "file": "a"}])

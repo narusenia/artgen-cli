@@ -50,7 +50,7 @@ def build(job: dict, cat: dict[str, dict] | None = None) -> tuple[dict, dict[str
     left the reference's ground colour and flat shading in, like an unfinished drawing.
 
     Other job keys: image (img2img at denoise), mask (inpaint inside image; white is repainted),
-    control (underlays through ControlNet), loras ([{model, strength}], models declared with folder "loras"),
+    model (a [[model]] key that replaces the workflow's checkpoint or UNET), control (underlays through ControlNet), loras ([{model, strength}], models declared with folder "loras"),
     upscale (factor) and rembg (transparent background).
     The post workflow only loads image and applies upscale and rembg.
     ph3_edit edits image by the instruction in prompt with P-H3-Image; images adds pictures the instruction
@@ -84,6 +84,13 @@ def build(job: dict, cat: dict[str, dict] | None = None) -> tuple[dict, dict[str
         return wf, inputs
 
     L = loaders(wf)
+    if key := job.get("model"):  # another weight of the same kind for the main loader (a checkpoint, or a UNET)
+        folder, field = LOADERS[wf[L["main"]]["class_type"]]
+        if key not in cat:
+            raise SystemExit(f"unknown model {key!r}; declare it with [[model]]")
+        if cat[key]["folder"] != folder:
+            raise SystemExit(f"model {key!r} is in {cat[key]['folder']!r}; {job['workflow']} loads one from {folder!r}")
+        wf[L["main"]]["inputs"][field] = f"${key}"
     loras = job.get("loras", [])
     for lo in loras:
         if lo["model"] not in cat:
