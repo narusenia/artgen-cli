@@ -58,7 +58,7 @@ artgen check   # rent a T4 for a few seconds to confirm access
 | --- | --- |
 | `artgen gen` | Generate with ComfyUI on Modal, or on a local ComfyUI with `--backend local`. `--preset <who>/<name>`, `--prompt`, or `--jobs <file.json>` for many jobs in one session. `--dry-run` prints the expanded jobs |
 | `artgen edit <image> "<instruction>"` | Edit a picture by an instruction with P-H3-Image (`ph3_edit`). `--images` adds pictures the instruction calls `<Picture 2>`, … Downloads about 20 GB of weights once. On a T4, `--megapixels 1` takes about 3.5 minutes |
-| `artgen wait` | Block until `gen` runs started in the background finish, then print their output folders. For agents |
+| `artgen wait` | Block until `gen` runs started in the background finish, then print their output folders. Exits non-zero if a run failed or was killed. Give `--out` when `gen` had one. For agents |
 | `artgen stop` | Stop every artgen app still up on the Modal account |
 | `artgen underlay <shot.json>` | Render depth and OpenPose underlays from a shot (local CPU) |
 | `artgen sheet <sheet.toml>` | Lay a title, callouts, a spec table and a palette over sheet pictures |
@@ -154,7 +154,7 @@ A job (from `--jobs`, a preset or the command line) takes these keys besides the
 | `upscale` | Enlarge the result by this factor with the upscaler model |
 | `rembg` | Remove the background (transparent PNG) |
 | `style` | Painting style from `<prompts>/styles/<name>.toml` (positive, negative, loras), put in front of the prompt |
-| `loras` | `[{model, strength}]`: LoRAs declared as `[[model]]` with `folder = "loras"`; their `trigger` words join the prompt |
+| `loras` | `[{model, strength}]`: LoRAs declared as `[[model]]` with `folder = "loras"`; their `trigger` words join the prompt. Up to 10, counting those of the painting style |
 | `images`, `megapixels` | `ph3_edit` only: extra pictures, and the size of the edit (default 4) |
 | `model` | A `[[model]]` key that replaces the workflow's checkpoint or UNET; it must sit in the same folder |
 | `steps`, `cfg`, `sampler`, `scheduler` | Sampling: `steps` for the first pass, the others for every pass |

@@ -222,7 +222,7 @@ artgen は、Modal の App を起動する前に、その実行で使うワー�
 - ジョブやプリセットに、存在しないキーがある
 - ワークフローで使えないキーがある。Anima や Krea 2 での OpenPose の `control`、Krea 2 での 2 つ以上の `control`・`start_at`・`end_at`、2 回目の描画が無いワークフローでの `stages`、`image` が無いときの `denoise` と `mask`、4 つ以上の `control`、`refs` と同時に指定した `ref_weight`
 - `model` が、ワークフローのモデルと違う folder か違う系統のもの
-- `loras` が、モデル一覧の `loras` の folder に無い
+- `loras` が、モデル一覧の `loras` の folder に無い。または 10 個を超える
 - `compose` で、読めない画像を渡した
 
 ジョブのファイルを書き間違えても、GPU の料金はかからない。
@@ -333,7 +333,7 @@ artgen は、今いるディレクトリとその親から `artgen.toml` を探�
 | `ref_fidelity` | `1.0` | Anima だけ。結果をどれだけ参照画像に近づけるか |
 | `artists` | なし | Anima だけ。`"@a, @b"` か `"1::@a, 2::@b"` |
 | `control` | なし | 下絵。`[{image, type, strength, start_at, end_at}]`。系統ごとに使えるものと既定値は[下絵](#下絵)を見る |
-| `loras` | なし | `[{model, strength, strength_clip}]`。`strength` の既定は 0.8、`strength_clip` の既定は `strength` と同じ |
+| `loras` | なし | `[{model, strength, strength_clip}]`。`strength` の既定は 0.8、`strength_clip` の既定は `strength` と同じ。画風の LoRA と合わせて 10 個まで |
 | `upscale` | なし | 仕上がった画像を、拡大用のモデルでこの倍率に拡大する |
 | `rembg` | `false` | 背景を消す（背景が透明な PNG になる） |
 | `images`、`megapixels` | なし、`4` | `ph3_edit` だけ。指示で使う追加の画像と、編集する大きさ |

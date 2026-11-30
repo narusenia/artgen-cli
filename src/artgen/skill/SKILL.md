@@ -20,7 +20,7 @@ Start generation in the background and wait for it, so a long run does not block
 
 ```bash
 artgen gen --preset <who>/<name> --n 2      # run this in the background
-artgen wait --timeout 1800                  # blocks, then prints the output folders
+artgen wait --timeout 1800                  # blocks, then prints the output folders; exits non-zero if a run failed
 ```
 
 - Many pictures: write a jobs file (`[{"preset": "...", "seed": 1}, {"prompt": "...", "tag": "..."}]`) and pass `--jobs`; one Modal session runs them all.

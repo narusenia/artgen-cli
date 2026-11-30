@@ -222,7 +222,7 @@ artgen fills every workflow of a run before it starts a Modal app. A job that wo
 - a key that does not exist, in a job or in a preset
 - a key the workflow cannot use: an OpenPose `control` on Anima or Krea 2, more than one `control`, `start_at` or `end_at` on Krea 2, `stages` on a workflow without a second pass, `denoise` or `mask` without `image`, more than three `control` underlays, `ref_weight` together with `refs`
 - a `model` from another folder or model family than the workflow's model
-- `loras` that are not in the `loras` folder of the model list
+- `loras` that are not in the `loras` folder of the model list, or more than 10 of them
 - for `compose`, a picture that cannot be read
 
 So a mistake in a jobs file costs nothing.
@@ -333,7 +333,7 @@ A job is one entry of a jobs file (`--jobs`, a JSON list), a preset, or the opti
 | `ref_fidelity` | `1.0` | Anima only: how closely the result follows the references |
 | `artists` | none | Anima only: `"@a, @b"` or `"1::@a, 2::@b"` |
 | `control` | none | Underlays, `[{image, type, strength, start_at, end_at}]`; see [Underlays](#underlays) for what each family takes and the defaults |
-| `loras` | none | `[{model, strength, strength_clip}]`; `strength` defaults to 0.8, `strength_clip` to `strength` |
+| `loras` | none | `[{model, strength, strength_clip}]`; `strength` defaults to 0.8, `strength_clip` to `strength`. Up to 10, counting those of the painting style |
 | `upscale` | none | Enlarge the finished picture by this factor with the upscale model |
 | `rembg` | `false` | Remove the background (a transparent PNG) |
 | `images`, `megapixels` | none, `4` | `ph3_edit` only: more pictures for the instruction, and the size of the edit |

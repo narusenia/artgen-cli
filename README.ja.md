@@ -60,7 +60,7 @@ artgen check   # T4 を数秒借りて、GPU を使えるか確かめる
 | `artgen edit <画像> "<指示>"` | P-H3-Image（`ph3_edit`）で、指示どおりに画像を直す。`--images` で、指示の中で `<Picture 2>` … と呼ぶ画像を足す。初回に約 20GB の重みを取得する。T4 で `--megapixels 1` なら約 3 分半 |
 | `artgen compose <compose.json>` | 背景とキャラクターを別々のモデルで描いて重ね、1 枚の絵に仕上げる（[背景とキャラクターの合成](#背景とキャラクターの合成)） |
 | `artgen tui` | 作者向けの画面。出力の確認と採否の記録、ワークフローの表示、実行の監視を行う（[TUI](#tui)） |
-| `artgen wait` | バックグラウンドで実行した `gen` が終わるまで待ち、出力フォルダを表示する。エージェント向け |
+| `artgen wait` | バックグラウンドで実行した `gen` が終わるまで待ち、出力フォルダを表示する。失敗した実行や途中で止まった実行があれば、終了コードが 0 以外になる。`gen` に `--out` を付けたときは、同じ `--out` を付ける。エージェント向け |
 | `artgen stop` | Modal のアカウントで動いている artgen の App をすべて止める |
 | `artgen underlay <shot.json>` | 撮影指示から深度と OpenPose の下絵を描く（手元の CPU） |
 | `artgen sheet <sheet.toml>` | 設定画に見出し・注記・項目表・配色見本を重ねる |
@@ -154,7 +154,7 @@ Modal では、実行ごとに、ワークフローが使うモデルだけを `
 | `upscale` | アップスケーラーで、この倍率に拡大する |
 | `rembg` | 背景を抜いて透過 PNG にする |
 | `style` | `<prompts>/styles/<名前>.toml`（positive、negative、loras）の画風。プロンプトの前に付く |
-| `loras` | `[{model, strength}]`。`folder = "loras"` の `[[model]]` で宣言した LoRA。`trigger` の語がプロンプトに入る |
+| `loras` | `[{model, strength}]`。`folder = "loras"` の `[[model]]` で宣言した LoRA。`trigger` の語がプロンプトに入る。画風の LoRA と合わせて 10 個まで |
 | `images`、`megapixels` | `ph3_edit` だけ。追加の画像と、直す大きさ（既定 4 メガピクセル） |
 | `model` | ワークフローの checkpoint か UNET を差し替える `[[model]]` のキー。同じ folder のモデルに限る |
 | `steps`、`cfg`、`sampler`、`scheduler` | サンプリングの設定。`steps` は 1 回目の描画だけ、ほかはすべての描画にかかる |
