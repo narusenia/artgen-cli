@@ -1,0 +1,195 @@
+# Features
+
+[日本語](FEATURES.ja.md)
+
+What artgen can do, feature by feature, with the commands and job keys that use it. The [README](README.md) has the install steps and the full tables of commands, settings and job keys.
+
+The pictures here are test pictures made on a T4 at low resolution to check that each feature runs. Prompts and settings were not tuned, so take their quality only as a rough guide. Times are per job and include loading the model the first time.
+
+- [Workflows by model family](#workflows-by-model-family)
+- [Reference images](#reference-images)
+- [Mixing artists](#mixing-artists)
+- [Changing how a picture is sampled](#changing-how-a-picture-is-sampled)
+- [Background and character](#background-and-character)
+- [TUI](#tui)
+- [Checks before a GPU is rented](#checks-before-a-gpu-is-rented)
+- [Models, families and licenses](#models-families-and-licenses)
+- [Templates](#templates)
+- [Keeping the cost down](#keeping-the-cost-down)
+
+## Workflows by model family
+
+A job names a workflow with `workflow`. The bundled workflows belong to three model families; a work can add its own in the `workflows` directory of `artgen.toml` ([docs/workflows.md](docs/workflows.md)).
+
+### Anima
+
+| `anima_t2i` (107 s) | `anima_turbo_t2i` (14 s) | `anima_hires_detailer` (133 s) |
+| --- | --- | --- |
+| ![anima_t2i](docs/gallery/anima_t2i.jpg) | ![anima_turbo_t2i](docs/gallery/anima_turbo_t2i.jpg) | ![anima_hires_detailer](docs/gallery/anima_hires_detailer.jpg) |
+
+- `anima_t2i`: Anima base v1.0 in one pass, 30 steps at cfg 4. This is the workflow that takes reference images and `artists`.
+- `anima_turbo_t2i`: Anima Turbo v1.1, 10 steps at cfg 1. Use it to try many seeds and compositions cheaply. To finish a composition you chose, redraw it on base with `image` and `denoise`.
+- `anima_hires_detailer`: draws once, enlarges and draws again, then redraws the face and the hands.
+
+The Anima Detail Tweaker LoRA is in the bundled models; a job uses it with `loras`.
+
+### Krea 2
+
+| `krea2_t2i` (73 s) | `krea2_hires` (75 s) |
+| --- | --- |
+| ![krea2_t2i](docs/gallery/krea2_t2i.jpg) | ![krea2_hires](docs/gallery/krea2_hires.jpg) |
+
+Krea 2 Turbo (12B) is suited to backgrounds. It runs at 8 steps and cfg 1 and does not use the negative prompt, so describe what you want in the prompt itself.
+
+- `krea2_t2i`: the fp8 weights.
+- `krea2_gguf_t2i`: the GGUF Q5_1 weights.
+- `krea2_hires`: enlarges the picture 1.5 times with an upscale model, then draws it again lightly (denoise 0.35) to add detail.
+
+All three ran on a T4. If a T4 runs out of memory, use an L4.
+
+### SDXL
+
+`sdxl_txt2img`, `sdxl_hires_detailer` and `sdxl_hires_eyes` use NoobAI-XL. Only SDXL takes `control` (depth and OpenPose underlays from `artgen underlay`). There are no test pictures of SDXL here.
+
+## Reference images
+
+`ref` gives the job a reference picture. What it does depends on the model family: IP-Adapter on SDXL, SnapRef v2s on Anima.
+
+| Reference (`anima_t2i`) | Result (`ref_mode = "char"`, 93 s) |
+| --- | --- |
+| ![reference](docs/gallery/anima_t2i.jpg) | ![snapref char](docs/gallery/snapref_char.jpg) |
+
+The job for the picture on the right puts the character of the left picture on a bench in a park:
+
+```json
+{"workflow": "anima_t2i",
+ "prompt": "masterpiece, best quality, score_7, safe, 1girl, solo, sitting on a bench, park, autumn, smiling",
+ "ref": "out/20261130-154616_a_anima/1_0.png", "ref_mode": "char", "seed": 2}
+```
+
+On Anima these keys also work:
+
+- `ref_mode`: what to take from the reference. `cs` takes the character and the style, `char` only the character, `style` only the style.
+- `refs`: up to three references, each with its own weight: `[{"image": "a.png", "weight": 1.0}, {"image": "b.png", "weight": 0.5}]`.
+- `ref_fidelity`: how closely the result follows the references.
+
+## Mixing artists
+
+On Anima, `artists` mixes artist tags with Anima-Artist-Mixer:
+
+```json
+{"workflow": "anima_t2i", "prompt": "1girl, solo, upper body, classroom", "artists": "1::@a, 2::@b"}
+```
+
+List the artists as `"@a, @b"`, or put a weight in front of each as `"1::@a, 2::@b"`. It can be used together with `ref`.
+
+## Changing how a picture is sampled
+
+A job can change the settings of the workflow without editing it:
+
+| Key | What it changes |
+| --- | --- |
+| `model` | The checkpoint or UNET, by a `[[model]]` key. It must be in the same folder and model family as the workflow's model |
+| `steps`, `cfg`, `sampler`, `scheduler` | Sampling. `steps` is for the first pass; the others apply to every pass |
+| `hires` | `{steps, denoise, cfg}` of the second pass |
+| `detailer` | `{steps, denoise, cfg}` of the face, hand and eye passes |
+| `stages` | Also saves the picture after the first and second passes, to see what each pass did |
+
+For example, to make the second pass change less and the face pass change more:
+
+```json
+{"workflow": "anima_hires_detailer", "prompt": "...", "hires": {"denoise": 0.3}, "detailer": {"denoise": 0.5}, "stages": true}
+```
+
+## Background and character
+
+`artgen compose <compose.json>` paints the background and the character with different models and finishes them as one picture. It is for works that want a detailed background: for example, the background is painted with Krea 2 and the character with Anima.
+
+| 1. Background (`krea2_hires`) | 2. Character, cut out | 3. Composite | 4. Redrawn with Anima |
+| --- | --- | --- | --- |
+| ![background](docs/gallery/krea2_hires.jpg) | ![character](docs/features/compose_character.png) | ![composite](docs/gallery/compose_composite.jpg) | ![blend](docs/gallery/compose_blend.jpg) |
+
+1. The background and the character are painted. The character is cut out to a transparent picture.
+2. The character is put on the background. `place` decides where and how large: `x` and `y` are the position of the character's bottom centre as a fraction of the background, and `scale` is the character's height as a fraction of the background's.
+3. The whole picture is redrawn lightly (`blend`, denoise 0.3 by default). The redraw uses the character's workflow, model, prompt and references, so the finished picture is painted like the character.
+
+The pictures above were made from two pictures generated earlier. A stage can be an existing picture, `{"file": "..."}`; a character that is not transparent is cut out first. When the character is a file, `blend` needs a prompt:
+
+```json
+{
+  "background": {"file": "out/20261130-160735_c_hires/3_0.png"},
+  "character": {"file": "out/20261130-154616_a_anima/1_0.png"},
+  "place": {"x": 0.5, "y": 0.97, "scale": 0.75},
+  "blend": {"workflow": "anima_t2i", "prompt": "1girl, solo, standing, full body, mountain shrine, autumn, stone steps, red maple trees", "denoise": 0.3},
+  "tag": "shrine"
+}
+```
+
+Stages that are jobs, like `{"workflow": "krea2_hires", "prompt": "..."}`, all run in one Modal session. With `n` on both stages, the i-th background goes with the i-th character. A file stage goes with every picture of the other stage, so you can keep a background you liked and redraw only the character. `"blend": false` stops after the composite.
+
+The output folder keeps the background, the character, the composite, the redrawn picture and `compose.json`. Sample: [examples/compose.json](examples/compose.json).
+
+## TUI
+
+`artgen tui` is a screen for the author. It has three tabs; `1`, `2` and `3` switch between them.
+
+### Outputs
+
+![Outputs tab](docs/features/tui_outputs.svg)
+
+The output folders, newest first. The right side shows the first picture of the selected folder as a thumbnail and the names of its pictures. `y` and `n` mark the folder yes or no, and `u` clears the mark. The marks are kept in `<out>/.marks.json`, so an agent can read the author's verdicts. The line at the top counts yes, no and unmarked folders. `o` opens the folder's pictures in the system viewer.
+
+### Workflows
+
+![Workflows tab](docs/features/tui_workflows.svg)
+
+The bundled workflows and the work's own, shown as a tree from the saved picture back to the loaders. Each line shows the node class, its id and its values; a node reached a second time is shown as `↑` and its id. In the Outputs tab, `w` shows the filled `workflow.json` that made the selected folder, with the seed and model that were actually used. Long text, such as prompts, is left out of the tree.
+
+### Runs
+
+![Runs tab](docs/features/tui_runs.svg)
+
+Runs in progress, with a bar of their finished jobs, and the artgen apps up on Modal. Pressing `S` twice stops every artgen app on Modal. The picture above shows sample data.
+
+| Key | What it does |
+| --- | --- |
+| `1` / `2` / `3` | Switch tabs |
+| `y` / `n` / `u` | Mark the selected folder yes / no / clear the mark |
+| `o` | Open the pictures of the selected folder |
+| `w` | Show the `workflow.json` of the selected folder in the Workflows tab |
+| `r` | Reload |
+| `S` twice | Stop every artgen app on Modal |
+| `q` | Quit |
+
+`y`, `n`, `u`, `o` and `w` work only in the Outputs tab.
+
+## Checks before a GPU is rented
+
+artgen fills every workflow of a run before it starts a Modal app. A job that would not work stops there, with a message naming the key:
+
+- a key that does not exist, in a job or in a preset
+- a key the workflow cannot use: `control` on Anima, `stages` on a workflow without a second pass, `denoise` or `mask` without `image`, more than three `control` underlays, `ref_weight` together with `refs`
+- a `model` from another folder or model family than the workflow's model
+- `loras` that are not in the `loras` folder of the model list
+- for `compose`, a picture that cannot be read
+
+So a mistake in a jobs file costs nothing.
+
+## Models, families and licenses
+
+Workflows refer to models by key (`$anima`, `$checkpoint`). The bundled list is [src/artgen/models.toml](src/artgen/models.toml); a work replaces or adds a model with `[[model]]` in `artgen.toml`.
+
+- `arch`: the model family of a checkpoint or UNET (`sdxl`, `anima`, `krea2`). It decides what `ref` does and which keys a job can use. A model that replaces a bundled key keeps the bundled `arch`; give `arch` to a new checkpoint or UNET.
+- `license`: the license of the weights. When it says non-commercial, every run that uses the model prints a note. Anima and SnapRef are marked this way.
+- Weights are downloaded once to the `artgen-models` volume. Each file keeps a record of where it came from, so a weight whose `repo`, `rev`, `url` or `sha256` changed is downloaded again.
+
+## Templates
+
+[examples/templates/](examples/templates/) has a starting point per model family (`anima`, `krea2`, `sdxl`): the `[gen]` defaults, `[[model]]` entries and a jobs file. Copy the parts you need into the work. The `sdxl` template also has a background LoRA as a commented example of adding a model.
+
+## Keeping the cost down
+
+- Search with few, small pictures, then generate the chosen ones at full size. On Anima, search with `anima_turbo_t2i` (14 s a picture on a T4) and finish on base.
+- Put many jobs in one jobs file. One run starts one Modal session for all its jobs instead of a container per job.
+- Start with a T4. Every workflow pictured here ran on a T4; use an L4 only when a T4 runs out of memory.
+- Runs started in the background can be checked with `artgen wait`, or in the Runs tab of the TUI. Apps left up are stopped with `artgen stop`.
