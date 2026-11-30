@@ -22,8 +22,8 @@ JOB_KEYS = {"prompt", "negative", "seed", "width", "height", "n", "tag", "workfl
 # Keys that only one family of main model can take (models.toml `arch`); ref itself works for both.
 ARCH_ONLY = {"sdxl": {"ref_mask", "ref_model", "ref_weight_type", "ref_embeds_scaling", "ref_hires"},
              "anima": {"refs", "ref_mode", "ref_fidelity", "artists"}}
-# Underlay types per family: ControlNet on SDXL, ControlNet-LLLite (a model patch) on Anima.
-CONTROL = {"sdxl": {"depth", "openpose"}, "anima": {"depth"}}
+# Underlay types per family: ControlNet on SDXL, ControlNet-LLLite (a model patch) on Anima, a control LoRA on Krea 2.
+CONTROL = {"sdxl": {"depth", "openpose"}, "anima": {"depth"}, "krea2": {"depth"}}
 CLIP_LOADERS = ("CLIPLoader", "DualCLIPLoader", "CLIPLoaderGGUF", "DualCLIPLoaderGGUF")
 
 
@@ -118,6 +118,29 @@ def _lllite(wf: dict, job: dict, inputs: dict) -> None:
         wf[k]["inputs"]["model"] = ends[distinct.index(wf[k]["inputs"]["model"])]
 
 
+def _krea2_control(wf: dict, job: dict, L: dict, inputs: dict) -> None:
+    """Krea 2 underlay (facok/comfyui-krea2-controlnet): the depth picture, VAE-encoded at the first pass's size, rides on the model.
+
+    The node scales the control latent to whatever latent a sampler draws, so a second pass at a larger size takes it too.
+    Grayscale and per-picture min-max normalisation are the node's advice for the public depth LoRA.
+    """
+    if not job.get("control"):
+        return
+    c = job["control"][0]
+    base = wf[SAMPLER]["inputs"]["model"]
+    wf["50"] = {"class_type": "LoadImage", "inputs": {"image": _load(inputs, c["image"])}}
+    wf["51"] = {"class_type": "Krea2ControlImageEncode", "inputs": {
+        "control_image": ["50", 0], "vae": L["vae"], "latent": wf[SAMPLER]["inputs"]["latent_image"], "resize": "match_latent_size",
+        "upscale_method": "lanczos", "crop": "center", "channel_mode": "grayscale", "normalize": "per_image_minmax", "invert": False,
+        "batch_mode": "independent_images"}}
+    wf["52"] = {"class_type": "Krea2ControlLoRALoader", "inputs": {
+        "model": base, "lora_name": f"$krea2_{c.get('type', 'depth')}_control", "strength": c.get("strength", 1.0)}}
+    wf["53"] = {"class_type": "Krea2ControlApply", "inputs": {"model": ["52", 0], "control_latent": ["51", 0]}}
+    for node in wf.values():
+        if node["class_type"] == "KSampler" and node["inputs"]["model"] == base:
+            node["inputs"]["model"] = ["53", 0]
+
+
 def _final(wf: dict) -> dict:
     """The SaveImage node that writes the finished picture."""
     return next(n for n in wf.values() if n["class_type"] == "SaveImage" and n["inputs"]["filename_prefix"] == "artgen")
@@ -195,6 +218,11 @@ def build(job: dict, cat: dict[str, dict] | None = None, dirs=()) -> tuple[dict,
         cannot |= has & {"control"}
     elif bad := {c.get("type", "depth") for c in job.get("control", [])} - CONTROL[arch]:
         raise SystemExit(f"{arch} takes control types {sorted(CONTROL[arch])}, not {sorted(bad)}")
+    elif arch == "krea2" and job.get("control"):  # the node keeps one control latent and has no start or end
+        if len(job["control"]) > 1:
+            raise SystemExit("krea2 takes one control underlay")
+        if bad := set(job["control"][0]) - {"image", "type", "strength"}:
+            raise SystemExit(f"krea2 control takes image, type and strength, not {sorted(bad)}")
     if cannot:
         raise SystemExit(f"{job['workflow']} runs a {arch or 'unknown'} model (models.toml arch) and cannot use {sorted(cannot)}")
     loras = job.get("loras", [])
@@ -273,7 +301,9 @@ def build(job: dict, cat: dict[str, dict] | None = None, dirs=()) -> tuple[dict,
         pos = ["33", 1]  # the prompt without artists, encoded by the pack
     if arch == "anima":  # LLLite patches the model, not the conditioning
         _lllite(wf, job, inputs)
-    for i, c in enumerate(job.get("control", []) if arch != "anima" else []):  # each underlay chains onto the conditioning of every sampler
+    elif arch == "krea2":
+        _krea2_control(wf, job, L, inputs)
+    for i, c in enumerate(job.get("control", []) if arch == "sdxl" else []):  # each underlay chains onto the conditioning of every sampler
         img, loader, apply = (str(50 + 3 * i + k) for k in range(3))
         wf[img] = {"class_type": "LoadImage", "inputs": {"image": _load(inputs, c["image"])}}
         wf[loader] = {"class_type": "ControlNetLoader", "inputs": {"control_net_name": f"$controlnet_{c.get('type', 'depth')}"}}

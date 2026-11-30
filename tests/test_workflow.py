@@ -142,7 +142,8 @@ class WorkflowTest(unittest.TestCase):
         self.assertEqual((s["model"], s["vae"], wf["3"]["inputs"]["model"]), (["4", 0], ["12", 0], ["23", 0]))
         self.assertEqual(sorted(inputs), ["pose.png", "src.png"])
         for bad in ({"ref_mode": "style", "ref": str(self.d / "src.png")} | {"workflow": "sdxl_txt2img"},
-                    {"workflow": "krea2_t2i", "control": [{"image": str(self.d / "depth.png")}]},
+                    {"workflow": "krea2_t2i", "control": [{"image": str(self.d / "depth.png")}] * 2},
+                    {"workflow": "krea2_t2i", "control": [{"image": str(self.d / "depth.png"), "end_at": 0.5}]},
                     {"workflow": "anima_t2i", "control": [{"image": str(self.d / "pose.png"), "type": "openpose"}]}):
             with self.assertRaises(SystemExit):
                 workflow.build(BASE | bad)
@@ -170,6 +171,15 @@ class WorkflowTest(unittest.TestCase):
         self.assertEqual((wf["3"]["inputs"]["model"], wf["3"]["inputs"]["positive"]), (["33", 0], ["33", 1]))
         with self.assertRaises(SystemExit):
             workflow.build(BASE | {"artists": "@a"})
+
+    def test_control_on_krea2_rides_on_the_model_of_every_pass(self):
+        depth = {"image": str(self.d / "depth.png"), "strength": 0.7}
+        wf, inputs = workflow.build(BASE | {"workflow": "krea2_hires", "control": [depth]})
+        self.assertEqual((wf["52"]["inputs"]["lora_name"], wf["52"]["inputs"]["strength"]), ("$krea2_depth_control", 0.7))
+        self.assertEqual(wf["51"]["inputs"]["latent"], wf["3"]["inputs"]["latent_image"])
+        self.assertEqual((wf["53"]["inputs"]["model"], wf["3"]["inputs"]["model"], wf["13"]["inputs"]["model"]), (["52", 0], ["53", 0], ["53", 0]))
+        self.assertEqual(sorted(inputs), ["depth.png"])
+        self.assertIn("krea2_depth_control", [m["key"] for m in models.resolve(wf, models.catalog())])
 
     def test_krea2_zeroes_the_negative_and_refuses_ref(self):
         wf, _ = workflow.build(BASE | {"workflow": "krea2_t2i", "negative": "blurry"})
