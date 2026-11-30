@@ -22,6 +22,12 @@ SnapRef の例は、左端の `anima_t2i` の画像を参照画像にして、�
 
 compose の例は、背景に `krea2_hires` の画像、キャラクターに `anima_t2i` の画像を使い、Anima で描き直したもの。
 
+| 深度の下絵 | `anima_t2i`、`control` なし（65 秒） | `control` あり（37 秒） |
+| --- | --- | --- |
+| ![下絵](docs/gallery/anima_depth_underlay.jpg) | ![control なし](docs/gallery/anima_depth_none.jpg) | ![control あり](docs/gallery/anima_depth.jpg) |
+
+`control` のありとなしの 2 枚は、プロンプトと seed が同じ。深度の下絵（ControlNet-LLLite）を使うと、剣と体の位置が下絵に寄る。
+
 ## インストール
 
 Python 3.13 が必要（bpy 5.2 LTS が 3.13 用しかないため）。

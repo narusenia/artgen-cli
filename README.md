@@ -22,6 +22,12 @@ The SnapRef picture takes the `anima_t2i` picture on the left as its reference a
 
 The compose example takes the `krea2_hires` picture as the background and the `anima_t2i` picture as the character, and redraws them with Anima.
 
+| Depth underlay | `anima_t2i` without `control` (65 s) | with `control` (37 s) |
+| --- | --- | --- |
+| ![underlay](docs/gallery/anima_depth_underlay.jpg) | ![without control](docs/gallery/anima_depth_none.jpg) | ![with control](docs/gallery/anima_depth.jpg) |
+
+The two pictures with and without `control` have the same prompt and seed; with the depth underlay (ControlNet-LLLite), the sword and the figure follow it.
+
 ## Install
 
 Python 3.13 is required (bpy 5.2 LTS ships for 3.13 only).

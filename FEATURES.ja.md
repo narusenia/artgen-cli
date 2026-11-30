@@ -8,6 +8,7 @@ artgen でできることを機能ごとに、使うコマンドとジョブの�
 
 - [モデルの系統ごとのワークフロー](#モデルの系統ごとのワークフロー)
 - [参照画像](#参照画像)
+- [下絵](#下絵)
 - [絵師を混ぜる](#絵師を混ぜる)
 - [描き方の設定を変える](#描き方の設定を変える)
 - [背景とキャラクター](#背景とキャラクター)
@@ -31,7 +32,7 @@ artgen でできることを機能ごとに、使うコマンドとジョブの�
 - `anima_turbo_t2i`: Anima Turbo v1.1 で、10 steps、cfg 1。seed や構図をたくさん試すときに安く済む。決めた構図は、`image` と `denoise` を付けて base で描き直して仕上げる。
 - `anima_hires_detailer`: 1 回描いたあと、拡大してもう一度描き、顔と手を描き直す。
 
-Anima でも、`artgen underlay` で作る深度の下絵を `control` で使える。ControlNet-LLLite を使い、1 回目と 2 回目の描画に効かせる。顔と手の描き直しには効かせない。OpenPose の下絵を使えるのは SDXL だけ。
+Anima でも深度の下絵を使える（[下絵](#下絵)）。
 
 LoRA の Anima Detail Tweaker も同梱のモデルに入っている。ジョブの `loras` で使う。
 
@@ -74,6 +75,26 @@ Anima では次のキーも使える。
 - `ref_mode`: 参照画像から何を取るか。`cs` はキャラクターと画風、`char` はキャラクターだけ、`style` は画風だけを取る。
 - `refs`: 参照画像を 3 枚まで渡す。1 枚ずつ重みを付けられる（`[{"image": "a.png", "weight": 1.0}, {"image": "b.png", "weight": 0.5}]`）。
 - `ref_fidelity`: 結果をどれだけ参照画像に近づけるか。
+
+## 下絵
+
+`artgen underlay <shot.json>` は、ショットのファイルからポーズの深度の下絵と OpenPose の下絵を、手元の CPU で Blender を使って描く（[docs/shots.md](docs/shots.md)）。ジョブには `control` で渡す。
+
+| 深度の下絵 | `control` なし（65 秒） | `control` あり、strength 1.0（37 秒） |
+| --- | --- | --- |
+| ![下絵](docs/gallery/anima_depth_underlay.jpg) | ![control なし](docs/gallery/anima_depth_none.jpg) | ![control あり](docs/gallery/anima_depth.jpg) |
+
+右の 2 枚は、プロンプトと seed が同じ。下絵を使うと、剣の角度、体の位置と大きさ、地面の傾きが下絵に寄る。腕の形はそこまで合わない。1 枚目の時間は、モデルの読み込みを含む。
+
+```json
+{"workflow": "anima_t2i", "prompt": "1boy, solo, knight, armor, holding sword, sword raised, full body, from below, castle courtyard",
+ "control": [{"image": "underlay/hero_stance_depth.png", "strength": 1.0}]}
+```
+
+- SDXL では、深度と OpenPose の下絵を ControlNet で使う。既定は strength 0.7、end_at 0.8。
+- Anima で使えるのは深度の下絵だけで、ControlNet-LLLite（kohya-ss/Anima-LLLite）を使う。既定は strength 1.0、end_at 1.0。効きは控えめなので、ポーズを細かく合わせるより、構図を決めるのに使う。重みは前の版の Anima で学習したもので、base v1.0 では品質が少し落ちると作者が書いている。
+- Anima では、下絵を 1 回目と 2 回目の描画に効かせ、顔と手の描き直しには効かせない。顔と手の描き直しは、画像の一部を切り出して描くため。
+- 下絵は 3 枚まで同時に渡せる。
 
 ## 絵師を混ぜる
 

@@ -8,6 +8,7 @@ The pictures here are test pictures made on a T4 at low resolution to check that
 
 - [Workflows by model family](#workflows-by-model-family)
 - [Reference images](#reference-images)
+- [Underlays](#underlays)
 - [Mixing artists](#mixing-artists)
 - [Changing how a picture is sampled](#changing-how-a-picture-is-sampled)
 - [Background and character](#background-and-character)
@@ -31,7 +32,7 @@ A job names a workflow with `workflow`. The bundled workflows belong to three mo
 - `anima_turbo_t2i`: Anima Turbo v1.1, 10 steps at cfg 1. Use it to try many seeds and compositions cheaply. To finish a composition you chose, redraw it on base with `image` and `denoise`.
 - `anima_hires_detailer`: draws once, enlarges and draws again, then redraws the face and the hands.
 
-Anima takes depth underlays from `artgen underlay` with `control`, through ControlNet-LLLite. The underlay applies to the first and second passes, not to the face and hand passes. OpenPose underlays are SDXL only.
+Anima also takes depth underlays ([Underlays](#underlays)).
 
 The Anima Detail Tweaker LoRA is in the bundled models; a job uses it with `loras`.
 
@@ -74,6 +75,26 @@ On Anima these keys also work:
 - `ref_mode`: what to take from the reference. `cs` takes the character and the style, `char` only the character, `style` only the style.
 - `refs`: up to three references, each with its own weight: `[{"image": "a.png", "weight": 1.0}, {"image": "b.png", "weight": 0.5}]`.
 - `ref_fidelity`: how closely the result follows the references.
+
+## Underlays
+
+`artgen underlay <shot.json>` renders a depth underlay and an OpenPose underlay of a pose from a shot file, on the local CPU with Blender ([docs/shots.md](docs/shots.md)). `control` passes them to a job.
+
+| Depth underlay | Without `control` (65 s) | With `control`, strength 1.0 (37 s) |
+| --- | --- | --- |
+| ![underlay](docs/gallery/anima_depth_underlay.jpg) | ![without control](docs/gallery/anima_depth_none.jpg) | ![with control](docs/gallery/anima_depth.jpg) |
+
+The two pictures on the right have the same prompt and seed. With the underlay, the angle of the sword, the position and size of the figure and the slope of the ground follow it; the arms follow it less. The first time includes loading the model.
+
+```json
+{"workflow": "anima_t2i", "prompt": "1boy, solo, knight, armor, holding sword, sword raised, full body, from below, castle courtyard",
+ "control": [{"image": "underlay/hero_stance_depth.png", "strength": 1.0}]}
+```
+
+- SDXL takes depth and OpenPose underlays through ControlNet. The defaults are strength 0.7 and end_at 0.8.
+- Anima takes only depth underlays, through ControlNet-LLLite (kohya-ss/Anima-LLLite). The defaults are strength 1.0 and end_at 1.0. The effect is moderate: use it to set the composition rather than to match a pose exactly. The weights were trained on an earlier Anima, and the author notes that they work on base v1.0 at somewhat lower quality.
+- On Anima, the underlay applies to the first and second passes, not to the face and hand passes, because those passes draw a crop of the picture.
+- Up to three underlays can be given at once.
 
 ## Mixing artists
 
