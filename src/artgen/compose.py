@@ -158,7 +158,7 @@ def run(project: Project, spec: dict, gpu: str, out: Path | None = None, backend
             comp.save(dest / f"composite_{i}.png")
             if "blend" in stages:
                 (dest / f"blend_{i}.png").write_bytes(step(f"blend {i + 1}/{pairs}", stages["blend"] | {"image": str(dest / f"composite_{i}.png")})[0])
-        (dest / "compose.json").write_text(json.dumps(spec | {"stages": stages}, ensure_ascii=False, indent=2))
+        (dest / "compose.json").write_text(json.dumps(spec | {"stages": stages}, ensure_ascii=False, indent=2), encoding="utf-8")
         record(dest, step=False)
     print(f"-> {dest}")
     return dest

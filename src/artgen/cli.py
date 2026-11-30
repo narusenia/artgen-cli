@@ -47,7 +47,7 @@ def cmd_underlay(a: argparse.Namespace) -> None:
     from artgen import underlay  # bpy is slow to import
 
     p = project.load()
-    shot = json.loads(a.shot.read_text())
+    shot = json.loads(a.shot.read_text(encoding="utf-8"))
     for f in underlay.render(shot, a.out or p.out / "underlay", [p.poses] if p.poses else []):
         print(f)
 
@@ -117,13 +117,13 @@ def cmd_stop(_: argparse.Namespace) -> None:
 def cmd_skill(a: argparse.Namespace) -> None:
     from importlib.resources import files
 
-    text = files("artgen").joinpath("skill", "SKILL.md").read_text()
+    text = files("artgen").joinpath("skill", "SKILL.md").read_text(encoding="utf-8")
     if not a.install:
         print(text, end="")
         return
     dest = a.install / "artgen" / "SKILL.md"
     dest.parent.mkdir(parents=True, exist_ok=True)
-    dest.write_text(text)
+    dest.write_text(text, encoding="utf-8")
     print(dest)
 
 

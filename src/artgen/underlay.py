@@ -212,7 +212,7 @@ def render(shot: dict, out_dir: Path, poses: list[Path] = ()) -> tuple[Path, Pat
     figs = []
     bm = bmesh.new()
     for fig in shot["figures"]:
-        pose = json.loads(next(p for d in (*poses, POSES) if (p := Path(d, f"{fig['pose']}.json")).exists()).read_text())
+        pose = json.loads(next(p for d in (*poses, POSES) if (p := Path(d, f"{fig['pose']}.json")).exists()).read_text(encoding="utf-8"))
         rot = {**pose["joints"], **fig.get("adjust", {})}
         world, hu = solve(rot, fig.get("height", 1.55), fig.get("facing", 0), fig.get("position", (0, 0)))
         props = build_doll(bm, world, hu, fig.get("hold"))

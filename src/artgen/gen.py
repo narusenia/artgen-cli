@@ -22,7 +22,7 @@ def expand(project: Project, base: dict, job: dict) -> list[dict]:
 
 def plan(project: Project, base: dict, job: dict, jobs_file: Path | None = None) -> list[dict]:
     """Jobs from a JSON list file, or the single job given on the command line."""
-    jobs = json.loads(jobs_file.read_text()) if jobs_file else [job]
+    jobs = json.loads(jobs_file.read_text(encoding="utf-8")) if jobs_file else [job]
     todo = [presets.style(project, x) for j in jobs for x in expand(project, base, j)]
     if not all(j["prompt"] or j["workflow"] == "post" for j in todo):
         raise SystemExit("prompt is required (give --prompt, --preset or --jobs)")
@@ -51,7 +51,7 @@ def save(dest: Path, seed: int, images: list[tuple[str, bytes]], wf: dict) -> No
             finals += 1
         else:
             (dest / f"{seed}_{name}").write_bytes(data)
-    (dest / "workflow.json").write_text(json.dumps(wf, ensure_ascii=False, indent=2))
+    (dest / "workflow.json").write_text(json.dumps(wf, ensure_ascii=False, indent=2), encoding="utf-8")
 
 
 def run(project: Project, todo: list[dict], gpu: str, out: Path | None = None, backend: str | None = None) -> None:

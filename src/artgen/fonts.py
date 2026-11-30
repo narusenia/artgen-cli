@@ -12,7 +12,7 @@ SOURCES = {
     **{f"NotoSerifJP-{w}.otf": f"{BASE}/Serif2.003/Serif/SubsetOTF/JP/NotoSerifJP-{w}.otf" for w in ("Regular", "Bold")},
     "OFL.txt": f"{BASE}/Sans2.004/LICENSE",
 }
-SHA256 = dict(line.split()[::-1] for line in files("artgen").joinpath("fonts.sha256").read_text().splitlines() if line)
+SHA256 = dict(line.split()[::-1] for line in files("artgen").joinpath("fonts.sha256").read_text(encoding="utf-8").splitlines() if line)
 
 
 def cache_dir() -> Path:

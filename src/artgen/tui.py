@@ -23,7 +23,7 @@ def images(folder: Path) -> list[Path]:
 
 def marks(out: Path) -> dict[str, str]:
     try:
-        return json.loads((out / MARKS).read_text())
+        return json.loads((out / MARKS).read_text(encoding="utf-8"))
     except (OSError, json.JSONDecodeError):
         return {}
 
@@ -36,7 +36,7 @@ def mark(out: Path, name: str, verdict: str | None) -> dict[str, str]:
     else:
         m[name] = verdict
     tmp = out / (MARKS + ".tmp")
-    tmp.write_text(json.dumps(m, ensure_ascii=False, indent=2))
+    tmp.write_text(json.dumps(m, ensure_ascii=False, indent=2), encoding="utf-8")
     tmp.replace(out / MARKS)
     return m
 
@@ -241,7 +241,7 @@ def run(out: Path, show, workflow_dirs: list[Path] = ()) -> None:
         def action_used(self) -> None:
             """The filled workflow.json that made the selected output folder, in the Workflows tab."""
             if (d := self._selected()) and (f := d / "workflow.json").is_file():
-                self.query_one("#wfview", Static).update(graph(json.loads(f.read_text()), f"{d.name}/workflow.json"))
+                self.query_one("#wfview", Static).update(graph(json.loads(f.read_text(encoding="utf-8")), f"{d.name}/workflow.json"))
                 self.query_one(TabbedContent).active = "workflows"
 
         def action_tab(self, tab: str) -> None:

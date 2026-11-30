@@ -33,7 +33,7 @@ def _check(m: dict, where: str) -> dict:
 
 def catalog(overrides: list[dict] | None = None, where: str = "artgen.toml") -> dict[str, dict]:
     """key -> model entry. A work's entry replaces the bundled one with the same key."""
-    bundled = tomllib.loads(files("artgen").joinpath("models.toml").read_text())["model"]
+    bundled = tomllib.loads(files("artgen").joinpath("models.toml").read_text(encoding="utf-8"))["model"]
     out = {m["key"]: _check(m, "models.toml") for m in bundled}
     for m in overrides or []:
         m = _check(m, where)
@@ -103,9 +103,9 @@ def current(m: dict, root: Path) -> bool:
     if not note.exists():
         mark(m, root)
         return True
-    return json.loads(note.read_text()) == _source(m)
+    return json.loads(note.read_text(encoding="utf-8")) == _source(m)
 
 
 def mark(m: dict, root: Path) -> None:
     path = root / m["folder"] / stored(m)
-    path.with_name(path.name + ".artgen.json").write_text(json.dumps(_source(m)))
+    path.with_name(path.name + ".artgen.json").write_text(json.dumps(_source(m)), encoding="utf-8")
