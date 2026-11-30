@@ -24,14 +24,14 @@ compose の例は、背景に `krea2_hires` の画像、キャラクターに `a
 
 Python 3.13 が必要（bpy 5.2 LTS が 3.13 用しかないため）。
 
-mise を使う場合は、作品の `mise.toml` に次を書いて `mise install` を実行する。
+おすすめは [mise](https://mise.jdx.dev) で入れる方法。作品の `mise.toml` に次を書いておけば、その作品のディレクトリで `mise install` を実行するだけで入る。`version = "latest"` なので、`mise upgrade` で最新の版に上がる。
 
 ```toml
 [tools]
 "pipx:git+ssh://git@github.com/narusenia/artgen-cli.git" = { version = "latest", uvx_args = "--python 3.13" }
 ```
 
-uv で直接入れる場合:
+mise を使わない場合は、uv で直接入れる。
 
 ```bash
 uv tool install --python 3.13 git+ssh://git@github.com/narusenia/artgen-cli.git

@@ -24,14 +24,14 @@ The compose example takes the `krea2_hires` picture as the background and the `a
 
 Python 3.13 is required (bpy 5.2 LTS ships for 3.13 only).
 
-With mise, add this to the work's `mise.toml` and run `mise install`:
+The recommended way is [mise](https://mise.jdx.dev). Add this to the work's `mise.toml`; `mise install` in the work's directory then installs artgen, and since the version is `latest`, `mise upgrade` moves it to the newest one:
 
 ```toml
 [tools]
 "pipx:git+ssh://git@github.com/narusenia/artgen-cli.git" = { version = "latest", uvx_args = "--python 3.13" }
 ```
 
-Or with uv directly:
+Without mise, install it with uv:
 
 ```bash
 uv tool install --python 3.13 git+ssh://git@github.com/narusenia/artgen-cli.git
