@@ -75,7 +75,7 @@ def download(url: str, sha256: str, dest: Path, chunk: int = 4 << 20) -> None:
     fd, tmp = tempfile.mkstemp(dir=dest.parent, prefix=dest.name + ".", suffix=".part")  # unique: runs may overlap
     try:
         h = hashlib.sha256()
-        with urllib.request.urlopen(url, timeout=60) as r, os.fdopen(fd, "wb") as f:
+        with os.fdopen(fd, "wb") as f, urllib.request.urlopen(url, timeout=60) as r:  # file first: a failed open still closes fd
             while block := r.read(chunk):
                 h.update(block)
                 f.write(block)
