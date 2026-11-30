@@ -10,6 +10,7 @@ Top to bottom. Mark done items with [x] and the date.
 - [x] Models declared by the work (`[[model]]`, bundled list in `models.toml`) and placed on the volume on first use (2026-11-18)
 - [x] LoRAs declared by the work, as `[[model]]` with `folder = "loras"` and `trigger`, used by job key `loras` (2026-11-18; not yet run with a real LoRA)
 - [ ] Compare generation models (Illustrious / NoobAI family, Krea 2, FLUX.2 klein) on the same character
+- [ ] Test-run on Modal the pins added on 2026-11-30 (no GPU run yet): SnapRef 68f635b, Anima-Artist-Mixer 6e83084, molbal/ComfyUI-GGUF 35da996, numpy in the download image
 
 ## Workflows
 
@@ -19,6 +20,12 @@ Top to bottom. Mark done items with [x] and the date.
 - [x] `edit`: instruction-based edit with P-H3-Image, `artgen edit <image> "instruction"` (2026-11-18: w4a8 set, no prompt upsampler; T4 at 1 MP in 211 s)
 - [x] `edit` at 4 MP (2026-11-18: L4, 68 s of sampling; the run took 1157 s, mostly start-up)
 - [ ] `edit`: the prompt upsampler (another 10–19 GB)
+- [x] Loaders found by class, `model` key, sampling keys, job key checks, a work's own `workflows` directory (2026-11-30)
+- [x] Anima: `anima_t2i`, `anima_turbo_t2i`, `anima_hires_detailer`; SnapRef v2s through `ref`; `artists` (2026-11-30, not yet run)
+- [x] Krea 2 Turbo: `krea2_t2i`, `krea2_gguf_t2i`, `krea2_hires` (2026-11-30, not yet run; T4 first, then L4)
+- [x] `artgen compose`: background and character from different models, blended (2026-11-30, not yet run)
+- [x] `artgen tui`: outputs with thumbnails and yes / no marks, workflow viewer, runs with progress bars (2026-11-30)
+- [ ] Per-step sampling progress streamed back from the Modal container
 - [x] Find the `KeyError: 'default'` printed at ComfyUI start (2026-11-18: Impact-Pack's missing ini; an empty one is baked into the image)
 - [x] `rembg`: background removal (BiRefNet) to a transparent PNG (2026-11-18)
 - [x] `upscale`: model upscale for final candidates (2026-11-18, RealESRGAN x4plus anime 6B)
