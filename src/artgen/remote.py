@@ -84,9 +84,9 @@ def fetch_models(wanted: list[dict]) -> str:
     """Downloads the missing ones of `wanted` (models.toml entries) to /models/<folder>/<file> on a CPU."""
     from huggingface_hub import hf_hub_download
 
-    from artgen.models import download, stored
+    from artgen.models import current, download, mark, stored
 
-    missing = [m for m in wanted if not Path(VOLUME, m["folder"], stored(m)).exists()]
+    missing = [m for m in wanted if not current(m, Path(VOLUME))]
     for m in missing:
         dest = Path(VOLUME, m["folder"], m["file"])
         if m.get("url"):
@@ -95,7 +95,9 @@ def fetch_models(wanted: list[dict]) -> str:
             hf_hub_download(m["repo"], m["file"], local_dir=f"{VOLUME}/{m['folder']}", revision=m.get("rev"))
         if m.get("strip"):
             _strip(dest, m["strip"], Path(VOLUME, m["folder"], stored(m)))
+        mark(m, Path(VOLUME))
         vol.commit()  # per file: a later failure must not throw away gigabytes already fetched
+    vol.commit()  # source records added to files fetched before they existed
     return f"downloaded {len(missing)}" if missing else "cached"
 
 

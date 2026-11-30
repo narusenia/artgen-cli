@@ -124,7 +124,6 @@ def run(project: Project, spec: dict, gpu: str, out: Path | None = None, backend
         print(f"note: non-commercial weights in this run: {', '.join(nc)}")
 
     dest = gen.folder(out, datetime.now().strftime("%Y%m%d-%H%M%S") + "_compose" + (f"_{spec['tag']}" if spec.get("tag") else ""))
-    dest.mkdir(parents=True)
     total = len(todo) + (max(_pictures(stages["background"]), _pictures(stages["character"])) if "blend" in stages else 0)
     with runs.marker(out, {"jobs": total}) as record, gen._session(project, gpu, backend, wanted) as call:
         t0, done = time.time(), 0

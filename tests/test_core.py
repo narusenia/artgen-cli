@@ -107,6 +107,22 @@ class LicenseTest(unittest.TestCase):
         self.assertEqual(models.noncommercial(used), ["a"])
 
 
+class SourceRecordTest(unittest.TestCase):
+    def test_a_changed_rev_is_fetched_again_and_old_files_are_trusted(self):
+        from artgen import models
+
+        with tempfile.TemporaryDirectory() as d:
+            root = Path(d)
+            m = {"key": "k", "folder": "loras", "repo": "a/b", "rev": "1", "file": "w.safetensors"}
+            self.assertFalse(models.current(m, root))
+            (root / "loras").mkdir()
+            (root / "loras" / "w.safetensors").write_bytes(b"")
+            self.assertTrue(models.current(m, root))  # fetched before records existed: trusted, and recorded now
+            self.assertFalse(models.current(m | {"rev": "2"}, root))
+            models.mark(m | {"rev": "2"}, root)
+            self.assertTrue(models.current(m | {"rev": "2"}, root))
+
+
 class DownloadTest(unittest.TestCase):
     def test_streams_in_chunks_and_checks_the_hash(self):
         import hashlib

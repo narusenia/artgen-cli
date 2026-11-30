@@ -5,6 +5,9 @@ Standard library only: the containers import this module.
 """
 
 import hashlib
+import json
+import os
+import tempfile
 import tomllib
 import urllib.request
 from pathlib import Path
@@ -67,14 +70,41 @@ def resolve(workflow: dict, cat: dict[str, dict]) -> list[dict]:
 
 def download(url: str, sha256: str, dest: Path, chunk: int = 4 << 20) -> None:
     """Streams url to dest through a .part file, so multi-GB weights never sit in memory; a bad hash leaves nothing behind."""
-    part = dest.with_name(dest.name + ".part")
-    part.parent.mkdir(parents=True, exist_ok=True)
-    h = hashlib.sha256()
-    with urllib.request.urlopen(url) as r, part.open("wb") as f:
-        while block := r.read(chunk):
-            h.update(block)
-            f.write(block)
-    if h.hexdigest() != sha256:
-        part.unlink()
-        raise RuntimeError(f"sha256 mismatch for {url}")
-    part.replace(dest)
+    dest.parent.mkdir(parents=True, exist_ok=True)
+    fd, tmp = tempfile.mkstemp(dir=dest.parent, prefix=dest.name + ".", suffix=".part")  # unique: runs may overlap
+    try:
+        h = hashlib.sha256()
+        with urllib.request.urlopen(url, timeout=60) as r, os.fdopen(fd, "wb") as f:
+            while block := r.read(chunk):
+                h.update(block)
+                f.write(block)
+        if h.hexdigest() != sha256:
+            raise RuntimeError(f"sha256 mismatch for {url}")
+        os.replace(tmp, dest)
+    except BaseException:
+        Path(tmp).unlink(missing_ok=True)
+        raise
+
+
+def _source(m: dict) -> dict:
+    return {k: m[k] for k in ("repo", "rev", "url", "sha256", "file", "strip") if k in m}
+
+
+def current(m: dict, root: Path) -> bool:
+    """Whether the weight at root/<folder> came from the same source (repo, rev, url, sha256) as the entry now names.
+
+    A file from before the source was recorded is trusted and gets the record, so it is not downloaded again.
+    """
+    path = root / m["folder"] / stored(m)
+    if not path.exists():
+        return False
+    note = path.with_name(path.name + ".artgen.json")
+    if not note.exists():
+        mark(m, root)
+        return True
+    return json.loads(note.read_text()) == _source(m)
+
+
+def mark(m: dict, root: Path) -> None:
+    path = root / m["folder"] / stored(m)
+    path.with_name(path.name + ".artgen.json").write_text(json.dumps(_source(m)))

@@ -30,12 +30,16 @@ def plan(project: Project, base: dict, job: dict, jobs_file: Path | None = None)
 
 
 def folder(out: Path, name: str) -> Path:
-    """A new output folder; jobs finishing in the same second get -2, -3, ... instead of overwriting."""
-    dest, i = out / name, 1
-    while dest.exists():
-        i += 1
-        dest = out / f"{name}-{i}"
-    return dest
+    """Creates a new output folder; jobs finishing in the same second get -2, -3, ... instead of overwriting."""
+    out.mkdir(parents=True, exist_ok=True)
+    for i in range(1, 1000):
+        dest = out / (name if i == 1 else f"{name}-{i}")
+        try:
+            dest.mkdir()  # check and create in one step, so two runs cannot take the same folder
+            return dest
+        except FileExistsError:
+            continue
+    raise SystemExit(f"too many folders named {name} in {out}")
 
 
 def save(dest: Path, seed: int, images: list[tuple[str, bytes]], wf: dict) -> None:
