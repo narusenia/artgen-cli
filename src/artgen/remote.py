@@ -49,7 +49,7 @@ comfy_image = (
 )
 dl_image = (
     modal.Image.debian_slim(python_version="3.11")
-    .uv_pip_install("huggingface-hub[hf_xet]==0.36.0", "safetensors==0.5.3")
+    .uv_pip_install("huggingface-hub[hf_xet]==0.36.0", "safetensors==0.5.3", "numpy<3")  # safetensors.torch.save_file imports numpy
     .pip_install("torch==2.14.1", index_url="https://download.pytorch.org/whl/cpu")  # only to rewrite `strip` weights
     .add_local_python_source("artgen")
 )
