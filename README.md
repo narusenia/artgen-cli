@@ -4,6 +4,8 @@
 
 A command-line image pipeline for character sheets and composition references. It drives ComfyUI on a [Modal](https://modal.com) GPU and renders pose underlays with Blender on the local CPU. It is not tied to any one work: each work describes itself in an `artgen.toml`.
 
+Each feature is described with pictures in [FEATURES.md](FEATURES.md).
+
 ## Gallery
 
 Test pictures on a T4, at low resolution, one per job. Times are per job and include loading the model the first time. They were made to check that the workflows run, with no tuning of prompts or settings, so take their quality only as a rough guide.
