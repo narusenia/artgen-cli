@@ -70,21 +70,15 @@ def _strip(src: Path, prefix: str, dest: Path) -> None:
 @app.function(image=dl_image, volumes={VOLUME: vol}, timeout=1800, max_containers=1)
 def fetch_models(wanted: list[dict]) -> str:
     """Downloads the missing ones of `wanted` (models.toml entries) to /models/<folder>/<file> on a CPU."""
-    import hashlib
-
     from huggingface_hub import hf_hub_download
 
-    from artgen.models import stored
+    from artgen.models import download, stored
 
     missing = [m for m in wanted if not Path(VOLUME, m["folder"], stored(m)).exists()]
     for m in missing:
         dest = Path(VOLUME, m["folder"], m["file"])
         if m.get("url"):
-            data = urllib.request.urlopen(m["url"]).read()
-            if hashlib.sha256(data).hexdigest() != m["sha256"]:
-                raise RuntimeError(f"sha256 mismatch for {m['url']}")
-            dest.parent.mkdir(parents=True, exist_ok=True)
-            dest.write_bytes(data)
+            download(m["url"], m["sha256"], dest)
         else:
             hf_hub_download(m["repo"], m["file"], local_dir=f"{VOLUME}/{m['folder']}", revision=m.get("rev"))
         if m.get("strip"):

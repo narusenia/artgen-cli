@@ -75,10 +75,6 @@ class CoreTest(unittest.TestCase):
             gen.plan(self.p, self.p.gen, {})
 
 
-if __name__ == "__main__":
-    unittest.main()
-
-
 class StripTest(unittest.TestCase):
     def test_strip_keeps_the_model_as_safetensors(self):
         from artgen import models
@@ -88,3 +84,24 @@ class StripTest(unittest.TestCase):
         self.assertEqual(models.name(m), "w.safetensors")
         self.assertEqual(models.name(m | {"strip": None}), "w.pth")
         self.assertTrue(models.catalog()["birefnet"]["strip"])
+
+
+class DownloadTest(unittest.TestCase):
+    def test_streams_in_chunks_and_checks_the_hash(self):
+        import hashlib
+
+        from artgen import models
+
+        with tempfile.TemporaryDirectory() as d:
+            src = Path(d, "src.bin")
+            src.write_bytes(b"x" * 10_000)
+            dest = Path(d, "out", "w.safetensors")
+            models.download(src.as_uri(), hashlib.sha256(src.read_bytes()).hexdigest(), dest, chunk=4096)
+            self.assertEqual(dest.read_bytes(), src.read_bytes())
+            with self.assertRaises(RuntimeError):
+                models.download(src.as_uri(), "0" * 64, Path(d, "bad.bin"), chunk=4096)
+            self.assertEqual(sorted(p.name for p in Path(d).iterdir()), ["out", "src.bin"])  # no .part left
+
+
+if __name__ == "__main__":
+    unittest.main()

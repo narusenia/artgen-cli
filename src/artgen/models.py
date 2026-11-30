@@ -4,7 +4,10 @@ Workflows name a model as "$<key>"; `resolve` swaps in the name ComfyUI sees and
 Standard library only: the containers import this module.
 """
 
+import hashlib
 import tomllib
+import urllib.request
+from pathlib import Path
 from importlib.resources import files
 
 FIELDS = {"key", "folder", "file", "name", "repo", "rev", "url", "sha256", "scale", "trigger", "strip"}
@@ -49,3 +52,18 @@ def resolve(workflow: dict, cat: dict[str, dict]) -> list[dict]:
                 used[v[1:]] = cat[v[1:]]
                 node["inputs"][k] = name(cat[v[1:]])
     return list(used.values())
+
+
+def download(url: str, sha256: str, dest: Path, chunk: int = 4 << 20) -> None:
+    """Streams url to dest through a .part file, so multi-GB weights never sit in memory; a bad hash leaves nothing behind."""
+    part = dest.with_name(dest.name + ".part")
+    part.parent.mkdir(parents=True, exist_ok=True)
+    h = hashlib.sha256()
+    with urllib.request.urlopen(url) as r, part.open("wb") as f:
+        while block := r.read(chunk):
+            h.update(block)
+            f.write(block)
+    if h.hexdigest() != sha256:
+        part.unlink()
+        raise RuntimeError(f"sha256 mismatch for {url}")
+    part.replace(dest)
