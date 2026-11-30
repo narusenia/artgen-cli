@@ -154,3 +154,13 @@ repo = "0ppxnhximxr/snapref-v2s"
 rev = "c6545c1c278fe15018c5a8bf3a23c6e99810a6cb"
 file = "snapref_v2s_pre1.safetensors"
 license = "CircleStone Labs Non-Commercial License v1.2"
+
+# Anima Detail Tweaker: a detail slider LoRA for Anima, loras = [{ model = "anima_detail_tweaker", strength = 0.5 }];
+# positive adds detail, negative removes it, within -0.5..0.5. Hugging Face mirror of lse14's Civitai release.
+[[model]]
+key = "anima_detail_tweaker"
+folder = "loras"
+repo = "LyliaEngine/Anima_Detail_Tweaker"
+rev = "d2fafbd6ddb33f85fab75cf198c471b91f9cf692"
+file = "Anima_Detail_Tweaker.safetensors"
+license = "cdla-permissive-2.0 (as given by the Hugging Face mirror)"
