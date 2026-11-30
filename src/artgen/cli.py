@@ -51,12 +51,22 @@ def cmd_sheet(a: argparse.Namespace) -> None:
     print(sheet.build(a.sheet, a.out or project.load().out / "sheets" / f"{a.sheet.stem}.png"))
 
 
-def cmd_show(a: argparse.Namespace) -> None:
+def show(paths: list[Path]) -> None:
     if platform.system() == "Windows":
-        for p in a.paths:
+        for p in paths:
             os.startfile(p)  # type: ignore[attr-defined]
         return
-    subprocess.run(["open" if platform.system() == "Darwin" else "xdg-open", *map(str, a.paths)], check=True)
+    subprocess.run(["open" if platform.system() == "Darwin" else "xdg-open", *map(str, paths)], check=True)
+
+
+def cmd_show(a: argparse.Namespace) -> None:
+    show(a.paths)
+
+
+def cmd_tui(_: argparse.Namespace) -> None:
+    from artgen import tui
+
+    tui.run(project.load().out, show)
 
 
 def cmd_auth(_: argparse.Namespace) -> None:
@@ -158,6 +168,8 @@ def parser() -> argparse.ArgumentParser:
     sh = sub.add_parser("show", help="open images or folders in the system viewer")
     sh.add_argument("paths", type=Path, nargs="+")
     sh.set_defaults(func=cmd_show)
+
+    sub.add_parser("tui", help="browse outputs and mark them yes or no; watch runs and stop Modal apps (for the author)").set_defaults(func=cmd_tui)
 
     w = sub.add_parser("wait", help="block until background gen runs in this project finish; print their output folders")
     w.add_argument("--timeout", type=float, default=1800, help="seconds (default 1800)")

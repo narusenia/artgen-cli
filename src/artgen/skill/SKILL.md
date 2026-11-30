@@ -34,6 +34,7 @@ artgen wait --timeout 1800                  # blocks, then prints the output fol
 ## Showing results
 
 - Open results for the author with `artgen show <folder>` and get a yes or no, with what to change, before the next step.
+  The author may mark folders in `artgen tui` instead; their verdicts are in `<out>/.marks.json` (`{folder: "yes" | "no"}`).
 - To check images yourself, look at downscaled copies, not full-size PNGs.
 - When the author adopts a picture, add a `[[preset]]` to `<prompts>/<who>.toml` (name, adopted date, positive/negative without the shared style, size, workflow, seeds, note with the output folder name).
 

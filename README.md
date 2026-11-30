@@ -39,6 +39,7 @@ artgen check   # rent a T4 for a few seconds to confirm access
 | `artgen underlay <shot.json>` | Render depth and OpenPose underlays from a shot (local CPU) |
 | `artgen sheet <sheet.toml>` | Lay a title, callouts, a spec table and a palette over sheet pictures |
 | `artgen show <path>...` | Open images or folders in the system viewer |
+| `artgen tui` | For the author: browse output folders, open their images (`o`) and mark them yes or no (`y` / `n` / `u`, kept in `<out>/.marks.json`); the Runs tab lists runs and Modal apps, `S` twice stops the apps |
 | `artgen auth` / `artgen check` | Modal login / GPU check |
 | `artgen skill [--install DIR]` | Print the agent skill, or write it to `DIR/artgen/SKILL.md` (e.g. `.claude/skills`) |
 
