@@ -95,8 +95,7 @@ def fetch_models(wanted: list[dict]) -> str:
             hf_hub_download(m["repo"], m["file"], local_dir=f"{VOLUME}/{m['folder']}", revision=m.get("rev"))
         if m.get("strip"):
             _strip(dest, m["strip"], Path(VOLUME, m["folder"], stored(m)))
-    if missing:
-        vol.commit()
+        vol.commit()  # per file: a later failure must not throw away gigabytes already fetched
     return f"downloaded {len(missing)}" if missing else "cached"
 
 
