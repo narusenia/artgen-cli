@@ -6,7 +6,7 @@ A command-line image pipeline for character sheets and composition references. I
 
 ## Gallery
 
-Test pictures on a T4, at low resolution, one per job. Times are per job and include loading the model the first time.
+Test pictures on a T4, at low resolution, one per job. Times are per job and include loading the model the first time. They were made to check that the workflows run, with no tuning of prompts or settings, so take their quality only as a rough guide.
 
 | `anima_t2i` (107 s) | `anima_turbo_t2i` (14 s) | `anima_hires_detailer` (133 s) | `ref` through SnapRef `char` (93 s) |
 | --- | --- | --- | --- |
