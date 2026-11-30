@@ -3,11 +3,10 @@
 import tomllib
 
 from artgen.project import Project
+from artgen.workflow import JOB_KEYS
 
-# Keys copied from a preset into a job as they are.
-JOB_KEYS = ("width", "height", "steps", "cfg", "sampler", "workflow", "gpu",
-            "ref_model", "ref_weight", "ref_end_at", "ref_weight_type", "ref_embeds_scaling", "ref_hires",
-            "denoise", "upscale", "rembg", "megapixels", "loras", "style")
+# Job keys a preset sets in its own way: text joined with the style, paths resolved, one job per seed.
+SPECIAL = {"prompt", "negative", "ref", "ref_mask", "image", "mask", "images", "control", "tag", "seed"}
 
 
 def style(project: Project, job: dict) -> dict:
@@ -38,7 +37,7 @@ def load(project: Project, spec: str) -> list[dict]:
             t = t[k]
         parts.append(t)
     parts.append(p)
-    job = {k: p[k] for k in JOB_KEYS if k in p}
+    job = {k: p[k] for k in JOB_KEYS - SPECIAL if k in p}
     for k in ("positive", "negative"):
         s = ", ".join(x[k] for x in parts if x.get(k))
         for old, new in p.get("replace", []):

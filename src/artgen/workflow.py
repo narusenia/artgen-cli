@@ -13,6 +13,11 @@ STAGE1_DECODE, STAGE2_DECODE = "10", "14"
 # Main model loaders: the volume folder its weights live in, and the input that names them.
 LOADERS = {"CheckpointLoaderSimple": ("checkpoints", "ckpt_name"), "UNETLoader": ("diffusion_models", "unet_name"),
            "UnetLoaderGGUF": ("unet", "unet_name")}
+# Every key a job may carry; GEN_ONLY ones need a workflow that samples (not post or ph3_edit).
+GEN_ONLY = {"mask", "denoise", "ref", "ref_mask", "ref_model", "ref_weight", "ref_end_at", "ref_weight_type", "ref_embeds_scaling",
+            "ref_hires", "control", "loras", "stages", "steps", "cfg", "sampler", "scheduler", "model", "hires", "detailer"}
+JOB_KEYS = {"prompt", "negative", "seed", "width", "height", "n", "tag", "workflow", "style", "gpu", "image", "upscale", "rembg",
+            "images", "megapixels", *GEN_ONLY}
 CLIP_LOADERS = ("CLIPLoader", "DualCLIPLoader", "CLIPLoaderGGUF", "DualCLIPLoaderGGUF")
 
 
@@ -47,6 +52,24 @@ def loaders(wf: dict) -> dict:
     return {"main": main, "model": [main, 0], "clip": first(*CLIP_LOADERS), "vae": first("VAELoader")}
 
 
+def _check(job: dict, wf: dict) -> None:
+    """Refuses keys the workflow would drop or wire wrongly, before a GPU is paid for."""
+    if unknown := set(job) - JOB_KEYS:
+        raise SystemExit(f"unknown job keys {sorted(unknown)}; known: {sorted(JOB_KEYS)}")
+    has = {k for k in job if job[k] not in (None, False, "", [], {})}
+    cannot = has & {"images", "megapixels"} if job["workflow"] != "ph3_edit" else set()
+    if SAMPLER not in wf:  # post and ph3_edit
+        cannot |= has & GEN_ONLY
+    else:
+        L = loaders(wf)
+        if wf[L["main"]]["class_type"] != "CheckpointLoaderSimple":  # IP-Adapter and the ControlNets are SDXL ones
+            cannot |= has & {"ref", "control"}
+        if STAGE2_DECODE not in wf:
+            cannot |= has & {"stages"}
+    if cannot:
+        raise SystemExit(f"workflow {job['workflow']} cannot use {sorted(cannot)}")
+
+
 def _final(wf: dict) -> dict:
     """The SaveImage node that writes the finished picture."""
     return next(n for n in wf.values() if n["class_type"] == "SaveImage" and n["inputs"]["filename_prefix"] == "artgen")
@@ -73,6 +96,7 @@ def build(job: dict, cat: dict[str, dict] | None = None, dirs=()) -> tuple[dict,
     if job["workflow"] not in src:
         raise SystemExit(f"unknown workflow {job['workflow']!r}; choose from {sorted(src)}")
     wf = json.loads(src[job["workflow"]].read_text(encoding="utf-8"))
+    _check(job, wf)
     cat = cat or models.catalog()
     scale = cat["upscaler"].get("scale", 4)
     if "25" in wf and wf["25"]["class_type"] == "UpscaleModelLoader":  # sdxl_hires_eyes: model upscale, then down to 1.5x

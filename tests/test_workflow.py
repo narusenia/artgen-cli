@@ -112,6 +112,19 @@ class WorkflowTest(unittest.TestCase):
         wf, _ = workflow.build(BASE | {"workflow": "post", "image": str(self.d / "src.png")}, dirs=[mine])
         self.assertIn("8", wf)
 
+    def test_keys_the_workflow_cannot_use_are_refused(self):
+        for job in (BASE | {"sheduler": "karras"},
+                    BASE | {"workflow": "post", "image": str(self.d / "src.png"), "loras": [{"model": "x"}]},
+                    BASE | {"workflow": "sdxl_txt2img", "stages": True},
+                    BASE | {"images": [str(self.d / "src.png")]}):
+            with self.assertRaises(SystemExit):
+                workflow.build(job)
+        split = self.d / "wf"
+        split.mkdir()
+        (split / "split.json").write_text('{"4": {"class_type": "UNETLoader", "inputs": {}}, "3": {"class_type": "KSampler", "inputs": {}}}')
+        with self.assertRaises(SystemExit):
+            workflow.build(BASE | {"workflow": "split", "ref": str(self.d / "src.png")}, dirs=[split])
+
     def test_catalog_rejects_url_without_sha256(self):
         with self.assertRaises(SystemExit):
             models.catalog([{"key": "x", "folder": "loras", "url": "https://e.x/a", "file": "a"}])
