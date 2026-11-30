@@ -1,6 +1,6 @@
 [project]
 name = "artgen"
-version = "0.2.0"
+version = "0.3.0"
 description = "Image pipeline for character sheets and composition references (ComfyUI and Blender on Modal)"
 readme = "README.md"
 requires-python = "==3.13.*"  # bpy 5.2 LTS ships for Python 3.13 only
