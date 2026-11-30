@@ -101,6 +101,17 @@ class WorkflowTest(unittest.TestCase):
         with self.assertRaises(SystemExit):
             workflow.build(BASE | {"workflow": "sdxl_txt2img", "hires": {"denoise": 0.3}})
 
+    def test_a_work_adds_and_replaces_workflows(self):
+        mine = self.d / "workflows"
+        mine.mkdir()
+        (mine / "post.json").write_text('{"40": {"class_type": "LoadImage", "inputs": {}}, '
+                                        '"9": {"class_type": "SaveImage", "inputs": {"filename_prefix": "artgen", "images": ["40", 0]}}, '
+                                        '"8": {"class_type": "Note", "inputs": {}}}')
+        (mine / "extra.json").write_text("{}")
+        self.assertIn("extra", workflow.names([mine]))
+        wf, _ = workflow.build(BASE | {"workflow": "post", "image": str(self.d / "src.png")}, dirs=[mine])
+        self.assertIn("8", wf)
+
     def test_catalog_rejects_url_without_sha256(self):
         with self.assertRaises(SystemExit):
             models.catalog([{"key": "x", "folder": "loras", "url": "https://e.x/a", "file": "a"}])

@@ -3,6 +3,7 @@
     out = "art/out"            # generated images (paths are relative to artgen.toml)
     prompts = "art/prompts"    # adopted presets: _style.toml and <who>.toml
     poses = "art/poses"        # extra pose shelf, searched before the bundled one
+    workflows = "art/workflows"  # extra ComfyUI workflows (API format), searched before the bundled ones
 
     [comfy]
     backend = "modal"          # "modal": ComfyUI on a Modal GPU; "local": a ComfyUI already running at url
@@ -33,7 +34,7 @@ MODAL_GPUS = ("T4", "L4", "A10G", "L40S", "A100", "H100")  # what Modal offers; 
 MODAL_DEFAULTS = {"gpu": "T4", "gpus": ["T4", "L4"], "max_apps": 1, "timeout": 900, "scaledown": 30}
 COMFY_DEFAULTS = {"backend": "modal", "url": "http://127.0.0.1:8188"}
 GEN_DEFAULTS = {"style": "", "prompt": "", "negative": "", "seed": 0, "width": 832, "height": 1216, "n": 2, "tag": "", "workflow": "sdxl_txt2img"}
-TOP_KEYS = {"out", "prompts", "poses", "comfy", "modal", "gen", "model"}
+TOP_KEYS = {"out", "prompts", "poses", "workflows", "comfy", "modal", "gen", "model"}
 BACKENDS = ("modal", "local")
 
 
@@ -43,6 +44,7 @@ class Project:
     out: Path
     prompts: Path
     poses: Path | None
+    workflows: Path | None = None
     comfy: dict = field(default_factory=lambda: dict(COMFY_DEFAULTS))
     modal: dict = field(default_factory=lambda: dict(MODAL_DEFAULTS))
     gen: dict = field(default_factory=lambda: dict(GEN_DEFAULTS))
@@ -87,6 +89,7 @@ def load(config: Path | None = None) -> Project:
         out=root / c.get("out", "out"),
         prompts=root / c.get("prompts", "prompts"),
         poses=root / c["poses"] if "poses" in c else None,
+        workflows=root / c["workflows"] if "workflows" in c else None,
         comfy=comfy,
         modal=modal,
         gen=_section(c, "gen", GEN_DEFAULTS, config),

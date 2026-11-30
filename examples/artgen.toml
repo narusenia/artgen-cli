@@ -4,6 +4,7 @@
 out = "art/out"            # generated images
 prompts = "art/prompts"    # adopted presets: _style.toml and <who>.toml
 poses = "art/poses"        # extra pose shelf, searched before the bundled one
+workflows = "art/workflows"  # extra ComfyUI workflows (API format), searched before the bundled ones
 
 [comfy]
 backend = "modal"          # "modal": ComfyUI on a Modal GPU; "local": a ComfyUI already running at url

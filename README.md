@@ -52,6 +52,7 @@ artgen looks for `artgen.toml` in the current directory and its parents. Paths a
 out = "art/out"            # generated images
 prompts = "art/prompts"    # adopted presets: _style.toml and <who>.toml
 poses = "art/poses"        # extra pose shelf, searched before the bundled one
+workflows = "art/workflows"  # extra ComfyUI workflows (API format), searched before the bundled ones
 
 [comfy]
 backend = "modal"          # "modal" or "local" (a ComfyUI you already run)

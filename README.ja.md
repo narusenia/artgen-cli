@@ -52,6 +52,7 @@ artgen は今のフォルダから上へたどって `artgen.toml` を探す。�
 out = "art/out"            # 生成した画像
 prompts = "art/prompts"    # 採用したプロンプト（_style.toml と <人物>.toml）
 poses = "art/poses"        # 追加のポーズの棚。同梱の棚より先に探す
+workflows = "art/workflows"  # 追加の ComfyUI ワークフロー（API 形式）。同梱のものより先に探す
 
 [comfy]
 backend = "modal"          # "modal" か "local"（自分で起動した ComfyUI）

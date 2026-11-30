@@ -16,8 +16,18 @@ LOADERS = {"CheckpointLoaderSimple": ("checkpoints", "ckpt_name"), "UNETLoader":
 CLIP_LOADERS = ("CLIPLoader", "DualCLIPLoader", "CLIPLoaderGGUF", "DualCLIPLoaderGGUF")
 
 
-def names() -> list[str]:
-    return sorted(p.name.removesuffix(".json") for p in files("artgen").joinpath("workflows").iterdir() if p.name.endswith(".json"))
+def _sources(dirs=()) -> dict:
+    """name -> workflow file; a work's directories come first and may replace a bundled workflow."""
+    found = {}
+    for d in [*dirs, files("artgen").joinpath("workflows")]:
+        for p in d.iterdir() if d.is_dir() else []:
+            if p.name.endswith(".json"):
+                found.setdefault(p.name.removesuffix(".json"), p)
+    return found
+
+
+def names(dirs=()) -> list[str]:
+    return sorted(_sources(dirs))
 
 
 def _load(inputs: dict[str, bytes], path: str) -> str:
@@ -42,7 +52,7 @@ def _final(wf: dict) -> dict:
     return next(n for n in wf.values() if n["class_type"] == "SaveImage" and n["inputs"]["filename_prefix"] == "artgen")
 
 
-def build(job: dict, cat: dict[str, dict] | None = None) -> tuple[dict, dict[str, bytes]]:
+def build(job: dict, cat: dict[str, dict] | None = None, dirs=()) -> tuple[dict, dict[str, bytes]]:
     """Returns the workflow, with models still as "$key" (see models.resolve), and the images its LoadImage nodes read.
 
     A reference image (ref) drives IP-Adapter on the first sampler only, up to ref_end_at (default 0.6).
@@ -59,9 +69,10 @@ def build(job: dict, cat: dict[str, dict] | None = None) -> tuple[dict, dict[str
     ph3_edit edits image by the instruction in prompt with P-H3-Image; images adds pictures the instruction
     calls <Picture 2>, <Picture 3>, ...; megapixels sets the size of the edit (default 4).
     """
-    if job["workflow"] not in names():
-        raise SystemExit(f"unknown workflow {job['workflow']!r}; choose from {names()}")
-    wf = json.loads(files("artgen").joinpath("workflows", f"{job['workflow']}.json").read_text())
+    src = _sources(dirs)
+    if job["workflow"] not in src:
+        raise SystemExit(f"unknown workflow {job['workflow']!r}; choose from {sorted(src)}")
+    wf = json.loads(src[job["workflow"]].read_text(encoding="utf-8"))
     cat = cat or models.catalog()
     scale = cat["upscaler"].get("scale", 4)
     if "25" in wf and wf["25"]["class_type"] == "UpscaleModelLoader":  # sdxl_hires_eyes: model upscale, then down to 1.5x

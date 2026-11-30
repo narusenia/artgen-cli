@@ -49,7 +49,7 @@ def run(project: Project, todo: list[dict], gpu: str, out: Path | None = None, b
         if any(j.get("gpu", gpu) != gpu for j in todo):
             raise SystemExit(f"a preset asks for a different gpu than {gpu}")
     cat = models.catalog(project.models, str(project.root / "artgen.toml"))
-    built = [(j, *workflow.build(j, cat)) for j in todo]  # fail on a bad job before paying for a GPU
+    built = [(j, *workflow.build(j, cat, [project.workflows] if project.workflows else [])) for j in todo]  # fail on a bad job before paying for a GPU
 
     wanted = list({m["key"]: m for _, wf, _ in built for m in models.resolve(wf, cat)}.values())
     with runs.marker(out, {"jobs": len(built)}) as record, _session(project, gpu, backend, wanted) as call:

@@ -118,7 +118,7 @@ def parser() -> argparse.ArgumentParser:
     g.add_argument("--height", type=int)
     g.add_argument("--n", type=int, help="images per job")
     g.add_argument("--tag", default="", help="suffix of the output folder name")
-    g.add_argument("--workflow", help="sdxl_txt2img, sdxl_hires_detailer, or post (only --upscale / --rembg on --image)")
+    g.add_argument("--workflow", help="a bundled workflow or one in the work's workflows directory; post only applies --upscale / --rembg to --image")
     g.add_argument("--image", help="img2img source (redrawn at --denoise), or the picture for post")
     g.add_argument("--mask", help="inpaint mask for --image; white is repainted")
     g.add_argument("--denoise", type=float, help="default 0.55, or 0.9 with --mask")
