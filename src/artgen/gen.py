@@ -65,13 +65,13 @@ def run(project: Project, todo: list[dict], gpu: str, out: Path | None = None, b
         print(f"note: non-commercial weights in this run: {', '.join(nc)} (see their license in models.toml / artgen.toml)")
     with runs.marker(out, {"jobs": len(built)}) as record, _session(project, gpu, backend, wanted) as call:
         t0 = time.time()
-        for j, wf, inputs in built:
+        for i, (j, wf, inputs) in enumerate(built, start=1):
             t = time.time()
             images = call(wf, inputs)
             dest = folder(out, datetime.now().strftime("%Y%m%d-%H%M%S") + (f"_{j['tag']}" if j["tag"] else ""))
             save(dest, j["seed"], images, wf)
             record(dest)
-            print(f"{len(images)} images in {time.time() - t:.0f}s on {gpu if backend == 'modal' else project.comfy['url']} -> {dest}")
+            print(f"[{i}/{len(built)}] {len(images)} images in {time.time() - t:.0f}s on {gpu if backend == 'modal' else project.comfy['url']} -> {dest}")
         print(f"total {time.time() - t0:.0f}s")
 
 

@@ -52,15 +52,53 @@ def summary(wf: dict) -> str:
     return "\n".join(lines)
 
 
+def bar(done: int, total: int, width: int = 20) -> str:
+    """A text progress bar, e.g. "██████░░░░ 3/5"."""
+    full = round(width * done / total) if total else 0
+    return f"{'█' * full}{'░' * (width - full)} {done}/{total}"
+
+
+def counts(out: Path) -> str:
+    m = marks(out)
+    names = [d.name for d in folders(out)]
+    yes, no = (sum(m.get(n) == v for n in names) for v in ("yes", "no"))
+    return f"yes {yes} · no {no} · open {len(names) - yes - no}"
+
+
+def thumbnail(path: Path, width: int = 48, lines: int = 24):
+    """The picture as half-block characters: each cell shows two pixels, the upper one as text, the lower as background."""
+    from PIL import Image
+    from rich.color import Color
+    from rich.style import Style
+    from rich.text import Text
+
+    try:
+        with Image.open(path) as im:
+            im = im.convert("RGB")
+            width = min(width, max(1, round(2 * lines * im.width / im.height)))  # tall pictures get narrower, not taller
+            h = max(2, round(width * im.height / im.width) // 2 * 2)
+            px = im.resize((width, h)).load()
+    except OSError:
+        return Text("(cannot read the picture)")
+    t = Text()
+    for y in range(0, h, 2):
+        for x in range(width):
+            t.append("▀", Style(color=Color.from_rgb(*px[x, y]), bgcolor=Color.from_rgb(*px[x, y + 1])))
+        t.append("\n")
+    return t
+
+
 def run(out: Path, show, workflow_dirs: list[Path] = ()) -> None:
     from textual.app import App, ComposeResult
     from textual.binding import Binding
+    from textual.containers import Horizontal, Vertical
     from textual.widgets import DataTable, Footer, Header, Static, TabbedContent, TabPane
 
     from artgen import runs, workflow
 
     class Artgen(App):
         TITLE = "artgen"
+        CSS = "#folders { width: 1fr; } #preview { width: 52; padding: 0 1; } #counts { padding: 0 1; }"
         BINDINGS = [
             Binding("y", "verdict('yes')", "yes"), Binding("n", "verdict('no')", "no"), Binding("u", "verdict(None)", "clear"),
             Binding("o", "open", "open images"), Binding("w", "used", "workflow used"), Binding("r", "refresh", "refresh"),
@@ -72,8 +110,12 @@ def run(out: Path, show, workflow_dirs: list[Path] = ()) -> None:
             yield Header()
             with TabbedContent():
                 with TabPane("Outputs", id="outputs"):
-                    yield DataTable(id="folders", cursor_type="row")
-                    yield Static(id="files")
+                    yield Static(id="counts")
+                    with Horizontal():
+                        yield DataTable(id="folders", cursor_type="row")
+                        with Vertical(id="preview"):
+                            yield Static(id="thumb")
+                            yield Static(id="files")
                 with TabPane("Workflows", id="workflows"):
                     yield DataTable(id="wflist", cursor_type="row")
                     yield Static(id="wfview")
@@ -108,13 +150,14 @@ def run(out: Path, show, workflow_dirs: list[Path] = ()) -> None:
                 t.add_row(m.get(d.name, ""), d.name, len(images(d)))
             if t.row_count:
                 t.move_cursor(row=min(row, t.row_count - 1))
+            self.query_one("#counts", Static).update(counts(out))
             self._runs()
 
         def _runs(self) -> None:
             t = self.query_one("#apps", DataTable)
             t.clear()
             for r in runs.running(out):
-                t.add_row("local run", str(r["pid"]), f"{len(r['dests'])}/{r.get('jobs', '?')} jobs")
+                t.add_row("local run", str(r["pid"]), bar(len(r["dests"]), r.get("jobs", 0)) + " jobs")
             try:
                 apps = runs.modal_apps()
             except Exception as e:  # not logged in, no network: show it instead of crashing the screen
@@ -130,7 +173,9 @@ def run(out: Path, show, workflow_dirs: list[Path] = ()) -> None:
                 text = workflow._sources(workflow_dirs)[name].read_text(encoding="utf-8")
                 self.query_one("#wfview", Static).update(summary(json.loads(text)))
             if event.data_table.id == "folders" and (d := self._selected()):
-                self.query_one("#files", Static).update("\n".join(p.name for p in images(d)) or "(no images)")
+                pics = images(d)
+                self.query_one("#thumb", Static).update(thumbnail(pics[0]) if pics else "")
+                self.query_one("#files", Static).update("\n".join(p.name for p in pics) or "(no images)")
 
         def action_verdict(self, verdict: str | None) -> None:
             if d := self._selected():

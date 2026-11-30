@@ -33,5 +33,23 @@ class TuiTest(unittest.TestCase):
         self.assertIn("steps=28", lines[0])
         self.assertEqual(len(lines), len(wf))
 
+    def test_bar_counts_and_thumbnail(self):
+        from PIL import Image
+
+        self.assertEqual(tui.bar(3, 5, 10), "██████░░░░ 3/5")
+        self.assertEqual(tui.bar(0, 0, 4), "░░░░ 0/0")
+        with tempfile.TemporaryDirectory() as d:
+            out = Path(d)
+            for n in ("a", "b", "c"):
+                (out / n).mkdir()
+            tui.mark(out, "a", "yes")
+            self.assertEqual(tui.counts(out), "yes 1 · no 0 · open 2")
+            Image.new("RGB", (64, 32), (255, 0, 0)).save(out / "a" / "1_0.png")
+            lines = tui.thumbnail(out / "a" / "1_0.png", 8).plain.splitlines()
+            self.assertEqual(lines, ["▀" * 8] * 2)
+            (out / "b" / "bad.png").write_bytes(b"x")
+            self.assertIn("cannot", tui.thumbnail(out / "b" / "bad.png").plain)
+
+
 if __name__ == "__main__":
     unittest.main()

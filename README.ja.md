@@ -39,7 +39,7 @@ artgen check   # T4 を数秒借りて、使えるか確かめる
 | `artgen underlay <shot.json>` | 撮影指示から深度と OpenPose の下絵を描く（手元の CPU） |
 | `artgen sheet <sheet.toml>` | 設定画に見出し・注記・項目表・配色見本を重ねる |
 | `artgen show <path>...` | 画像やフォルダを OS のビューアで開く |
-| `artgen tui` | 作者向けの画面。出力フォルダを一覧し、画像を開き（`o`）、採用か却下かの印を付ける（`y` / `n` / `u`。`<out>/.marks.json` に残る）。Workflows のタブでは同梱と作品側のワークフローをノードごとに見られ、`w` で選んだ出力の `workflow.json`（値を埋めた後のもの）を表示する。Runs のタブで実行中の生成と Modal の App を見られ、`S` を 2 回押すと App を止める |
+| `artgen tui` | 作者向けの画面。出力フォルダを一覧し（1 枚目のサムネイルと、yes・no・未判定の数も出る）、画像を開き（`o`）、採用か却下かの印を付ける（`y` / `n` / `u`。`<out>/.marks.json` に残る）。Workflows のタブでは同梱と作品側のワークフローをノードごとに見られ、`w` で選んだ出力の `workflow.json`（値を埋めた後のもの）を表示する。Runs のタブで実行中の生成（ジョブの進み具合をバーで表示）と Modal の App を見られ、`S` を 2 回押すと App を止める |
 | `artgen auth` / `artgen check` | Modal の認証 / GPU の確認 |
 | `artgen skill [--install DIR]` | エージェント向けの Skill を表示する。`DIR/artgen/SKILL.md`（例: `.claude/skills`）に書き出すこともできる |
 
