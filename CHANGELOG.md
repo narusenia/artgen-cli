@@ -2,11 +2,16 @@
 
 [日本語](CHANGELOG.ja.md)
 
-## Unreleased
+## 0.4.0 — 2026-11-30
 
 ### Added
 
-- `control` on Anima: depth underlays through ControlNet-LLLite (kohya-ss/Anima-LLLite, depth; a non-commercial license), on the first and second passes. It uses the LLLite node of ComfyUI itself, so no custom node is added.
+- `control` on Anima: depth underlays from `artgen underlay` through ControlNet-LLLite (kohya-ss/Anima-LLLite, depth; a non-commercial license). The defaults are strength 1.0 and end_at 1.0. The underlay applies to the first and second passes, not to the face and hand passes. It uses the LLLite node of ComfyUI itself, so no custom node is added. On a T4 it adds almost no time.
+- A features guide with pictures, `FEATURES.md` (English) and `FEATURES.ja.md` (Japanese).
+
+### Changed
+
+- `control` with `type = "openpose"` on Anima, and `control` on Krea 2, stop before a GPU is rented, with a message naming the key.
 
 ## 0.3.0 — 2026-11-30
 

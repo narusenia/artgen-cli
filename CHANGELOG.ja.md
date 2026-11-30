@@ -2,11 +2,16 @@
 
 [English](CHANGELOG.md)
 
-## 未リリース
+## 0.4.0（2026-11-30）
 
 ### 追加
 
-- Anima でも `control` を使えるようにした。深度の下絵を ControlNet-LLLite（kohya-ss/Anima-LLLite の depth、非商用ライセンス）で、1 回目と 2 回目の描画に効かせる。ComfyUI 本体の LLLite ノードを使うので、カスタムノードは増えない。
+- Anima でも `control` を使えるようにした。`artgen underlay` で作る深度の下絵を、ControlNet-LLLite（kohya-ss/Anima-LLLite の depth、非商用ライセンス）で効かせる。既定は strength 1.0、end_at 1.0。下絵は 1 回目と 2 回目の描画に効かせ、顔と手の描き直しには効かせない。ComfyUI 本体の LLLite ノードを使うので、カスタムノードは増えない。T4 では、生成の時間はほとんど増えない。
+- 機能ごとの説明を画像付きでまとめた `FEATURES.md`（英語）と `FEATURES.ja.md`（日本語）を追加した。
+
+### 変更
+
+- Anima で `type = "openpose"` の `control` を指定したときと、Krea 2 で `control` を指定したときは、GPU を借りる前に、原因のキーを示して止まるようにした。
 
 ## 0.3.0（2026-11-30）
 
