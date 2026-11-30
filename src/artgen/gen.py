@@ -70,7 +70,7 @@ def _session(project: Project, gpu: str, backend: str, wanted: list[dict]):
     if backend == "local":
         from artgen import comfy
 
-        yield lambda wf, inputs: comfy.run(project.comfy["url"], wf, inputs)
+        yield lambda wf, inputs: comfy.run(project.comfy["url"], wf, inputs, project.modal["timeout"])
         return
     import modal
 
@@ -81,4 +81,5 @@ def _session(project: Project, gpu: str, backend: str, wanted: list[dict]):
         print("models:", remote.fetch_models.remote(wanted))
         m = project.modal
         c = remote.ComfyUI.with_options(gpu=gpu, timeout=m["timeout"], scaledown_window=m["scaledown"])()
-        yield c.run.remote
+        # stop waiting a minute before Modal kills the container, so ComfyUI's own error comes back
+        yield lambda wf, inputs: c.run.remote(wf, inputs, max(60, m["timeout"] - 60))

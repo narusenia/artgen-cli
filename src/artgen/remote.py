@@ -111,5 +111,5 @@ class ComfyUI:
         raise RuntimeError("ComfyUI did not start")
 
     @modal.method()
-    def run(self, workflow: dict, inputs: dict[str, bytes] | None = None) -> list[tuple[str, bytes]]:
-        return comfy.run(f"http://127.0.0.1:{PORT}", workflow, inputs)
+    def run(self, workflow: dict, inputs: dict[str, bytes] | None = None, timeout: float = 840) -> list[tuple[str, bytes]]:
+        return comfy.run(f"http://127.0.0.1:{PORT}", workflow, inputs, timeout)
