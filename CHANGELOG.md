@@ -2,6 +2,21 @@
 
 [日本語](CHANGELOG.ja.md)
 
+## 0.5.1 — 2026-11-30
+
+### Fixed
+
+- `artgen stop` and the S key of the TUI stop apps again. Modal now asks for confirmation before stopping an app, so the stop never finished; artgen now answers yes. When one app fails to stop, the others are still stopped, and each failure is printed.
+- `artgen wait` exits non-zero when a run failed or its process was killed. Before, it printed the folders written so far and exited 0. It also takes `--out`, for runs started with `gen --out`.
+- `artgen wait` no longer returns early when it reads a run's record while the run is updating it.
+- A prompt that starts with `$`, such as `$100 budget`, stays text. Before, it was read as a model name and the job stopped.
+- With more than 10 LoRAs, a LoRA could replace the second-pass underlay node of Anima. More than 10 LoRAs now stop before a GPU is rented.
+- With a local ComfyUI, two jobs queued at once no longer use each other's input pictures when the files have the same name. Uploaded pictures are named by their content.
+- With a local ComfyUI, each HTTP call times out after 120 seconds, so a server that stops answering no longer keeps the run waiting.
+- On Windows, JSON and text files are read and written as UTF-8, so Japanese prompts no longer fail when `workflow.json` is saved.
+- `artgen show` with several paths works on Linux.
+- The font download for sheets times out after 5 minutes. When a download by URL fails to open, the temporary file is closed.
+
 ## 0.5.0 — 2026-11-30
 
 ### Added
