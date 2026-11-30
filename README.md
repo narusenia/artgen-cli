@@ -100,7 +100,7 @@ A job (from `--jobs`, a preset or the command line) takes these keys besides the
 
 | Key | What it does |
 | --- | --- |
-| `ref`, `ref_*` | IP-Adapter reference image |
+| `ref`, `ref_*` | IP-Adapter reference image (checkpoint workflows) |
 | `image`, `denoise` | img2img: redraw `image` at `denoise` (default 0.55) |
 | `mask` | Inpaint inside `image`; white is repainted (`denoise` default 0.9) |
 | `control` | Underlays: `[{image, type = "depth" \| "openpose", strength, start_at, end_at}]` |
@@ -109,6 +109,12 @@ A job (from `--jobs`, a preset or the command line) takes these keys besides the
 | `style` | Painting style from `<prompts>/styles/<name>.toml` (positive, negative, loras), put in front of the prompt |
 | `loras` | `[{model, strength}]`: LoRAs declared as `[[model]]` with `folder = "loras"`; their `trigger` words join the prompt |
 | `images`, `megapixels` | `ph3_edit` only: extra pictures, and the size of the edit (default 4) |
+| `model` | A `[[model]]` key that replaces the workflow's checkpoint or UNET; it must sit in the same folder |
+| `steps`, `cfg`, `sampler`, `scheduler` | Sampling: `steps` for the first pass, the others for every pass |
+| `hires`, `detailer` | `{steps, denoise, cfg}` for the second pass and for the face, hand and eye passes |
+| `stages` | Also save the picture after the first and second passes (hires workflows) |
+
+Unknown keys, and keys the workflow cannot use, stop the run before a GPU is started.
 
 The `post` workflow only loads `image` and applies `upscale` and `rembg`: `artgen gen --workflow post --image a.png --upscale 2 --rembg`.
 
@@ -141,6 +147,7 @@ note = "what was adopted and why"
 - Shots (underlays): [docs/shots.md](docs/shots.md)
 - Poses: [docs/poses.md](docs/poses.md)
 - Character sheets: [docs/sheets.md](docs/sheets.md)
+- Workflows of your own: [docs/workflows.md](docs/workflows.md)
 
 ## Cost
 

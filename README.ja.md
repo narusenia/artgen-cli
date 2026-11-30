@@ -100,7 +100,7 @@ Modal では、実行ごとにワークフローが使うモデルだけを、`a
 
 | キー | すること |
 | --- | --- |
-| `ref`、`ref_*` | IP-Adapter の参照画像 |
+| `ref`、`ref_*` | IP-Adapter の参照画像（checkpoint のワークフロー） |
 | `image`、`denoise` | img2img。`image` を `denoise`（既定 0.55）で描き直す |
 | `mask` | `image` の中を塗り直す（inpaint）。白い所を描き直す（`denoise` の既定は 0.9） |
 | `control` | 下絵。`[{image, type = "depth" \| "openpose", strength, start_at, end_at}]` |
@@ -109,6 +109,12 @@ Modal では、実行ごとにワークフローが使うモデルだけを、`a
 | `style` | `<prompts>/styles/<名前>.toml`（positive、negative、loras）の画風。プロンプトの前に付く |
 | `loras` | `[{model, strength}]`。`folder = "loras"` の `[[model]]` で宣言した LoRA。`trigger` の語がプロンプトに入る |
 | `images`、`megapixels` | `ph3_edit` だけ。追加の画像と、直す大きさ（既定 4 メガピクセル） |
+| `model` | ワークフローの checkpoint か UNET を差し替える `[[model]]` のキー。同じ folder のものに限る |
+| `steps`、`cfg`、`sampler`、`scheduler` | サンプリング。`steps` は 1 回目だけ、ほかはすべての回にかかる |
+| `hires`、`detailer` | `{steps, denoise, cfg}`。2 回目の描き直しと、顔・手・目の描き直しに使う |
+| `stages` | 1 回目と 2 回目の途中の絵も保存する（hires のワークフロー） |
+
+知らないキーや、そのワークフローで使えないキーがあると、GPU を借りる前に止まる。
 
 `post` ワークフローは `image` を読んで `upscale` と `rembg` だけをかける。例: `artgen gen --workflow post --image a.png --upscale 2 --rembg`
 
@@ -141,6 +147,7 @@ note = "何を採用したか、なぜか"
 - 撮影指示（下絵）: [docs/shots.md](docs/shots.md)
 - ポーズ: [docs/poses.md](docs/poses.md)
 - 設定画の型紙: [docs/sheets.md](docs/sheets.md)
+- 自前のワークフロー: [docs/workflows.md](docs/workflows.md)
 
 ## 費用
 
