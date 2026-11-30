@@ -54,6 +54,9 @@ comfy_image = (
         f"git clone https://github.com/molbal/ComfyUI-GGUF {COMFY_DIR}/custom_nodes/ComfyUI-GGUF"
         f" && git -C {COMFY_DIR}/custom_nodes/ComfyUI-GGUF checkout 35da9968d8eeb0a3c03a1e468203ffd2f6f48348",
         "pip install 'gguf>=0.13.0'",
+        # comfyui-krea2-controlnet (no license file in the repository; cloned, not redistributed): depth control on Krea 2
+        f"git clone https://github.com/facok/comfyui-krea2-controlnet {COMFY_DIR}/custom_nodes/comfyui-krea2-controlnet"
+        f" && git -C {COMFY_DIR}/custom_nodes/comfyui-krea2-controlnet checkout 79ebfd3bd80d2180b334dd7ce57f3c9ddaa0848f",
     )
     # Impact-Pack logs a KeyError traceback on every fresh container when its ini is missing
     .run_commands(f"printf '[default]\\n' > {COMFY_DIR}/custom_nodes/ComfyUI-Impact-Pack/impact-pack.ini")

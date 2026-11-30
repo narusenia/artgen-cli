@@ -219,3 +219,13 @@ rev = "6eaa93726f42426793653d322189e5d6df400c2e"
 file = "krea2_turbo_bf16-Q5_1.gguf"
 arch = "krea2"
 license = "Krea 2 Community License (read it before paid work)"
+
+# Depth control LoRA for Krea 2 (job key control, type depth): white is near, black is far, as artgen underlay renders it.
+# Trained on Krea 2 Raw; its card says it also works on Turbo. Loaded by facok/comfyui-krea2-controlnet, not as a plain LoRA.
+[[model]]
+key = "krea2_depth_control"
+folder = "loras"
+repo = "Patil/Krea-2-depth-controlnet"
+rev = "21889413aa7282a6e78bd510247cceccad034b24"
+file = "depth-control-lora.safetensors"
+license = "Krea 2 Community License (read it before paid work)"
