@@ -28,7 +28,8 @@ def path(name: str) -> Path:
             continue
         d.mkdir(parents=True, exist_ok=True)
         # curl uses the system trust store; some Python builds cannot find one
-        data = subprocess.run(["curl", "-fsSL", SOURCES[n]], capture_output=True, check=True).stdout
+        data = subprocess.run(["curl", "-fsSL", "--max-time", "300", SOURCES[n]], stdin=subprocess.DEVNULL, capture_output=True,
+                              check=True).stdout
         if hashlib.sha256(data).hexdigest() != SHA256[n]:
             raise SystemExit(f"checksum mismatch for {n}")
         p.write_bytes(data)
