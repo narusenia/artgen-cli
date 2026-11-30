@@ -63,7 +63,11 @@ def show(paths: list[Path]) -> None:
         for p in paths:
             os.startfile(p)  # type: ignore[attr-defined]
         return
-    subprocess.run(["open" if platform.system() == "Darwin" else "xdg-open", *map(str, paths)], check=True)
+    if platform.system() == "Darwin":
+        subprocess.run(["open", *(str(p.resolve()) for p in paths)], check=True)
+        return
+    for p in paths:  # xdg-open takes one path at a time
+        subprocess.run(["xdg-open", str(p.resolve())], check=True)
 
 
 def cmd_show(a: argparse.Namespace) -> None:
